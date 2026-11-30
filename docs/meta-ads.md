@@ -128,7 +128,14 @@ the 30th): English spent 3,827 MXN in two weeks for 2 purchases against 36 from 
 Instagram, with a 27% CTR as the tell, and weekly seats fell from about 70 to 41 (Spanish) and 28 (English). Zach
 McGovern's show had found the same on 19 Nov. Both live reservation ad sets were switched to
 `publisher_platforms: ['facebook', 'instagram']` in place (targeting stays editable after publishing),
-`targeting()` in both builders sets it, and `meta-openmic-campaigns.py status` flags any unpaused ad set without it.
+`targeting()` in both builders sets it, `meta-openmic-campaigns.py status` flags any unpaused ad set without it,
+and the server enforces it on the whole account: `manage.py ad_placements --apply` (`crm/ad_placements.py`, cron
+every 10 minutes at :05, `journalctl -t iguana-ad-placements`) limits any ad set that can spend to Facebook and
+Instagram, keeping the rest of its targeting, and mails NOTIFY_EMAILS on each fix or refusal. Off switch:
+`ad_placements_guard: false` in group_vars, then deploy.
+Nobody switched Audience Network on: it was in the placements from the day the ad sets were built (Andrew's
+23 Nov radius edit shows it in both the old and the new targeting). Meta's delivery moved there by itself from
+18 Nov, when its InitiateCheckout optimisation found the event cheaper in apps.
 Check it with a `publisher_platform` breakdown on the ad set's insights; a CTR above about 5% means look.
 
 🚨 **The Meta app must be in LIVE mode or no ad creative can be made at all.** App `Iguana 2026`

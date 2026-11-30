@@ -32,6 +32,21 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.redirect(`/${locale}${tail}${context.url.search}`, 302);
   }
 
+  // The short address people type or say out loud (flyers, the stage, word of mouth) has no locale either. A
+  // `?night=es|en` already says which night is meant, so that decides the language; otherwise it is picked the
+  // same way as `/`.
+  if (/^\/open-?mic\/?$/i.test(pathname)) {
+    const night = context.url.searchParams.get("night");
+    const locale =
+      night === "es" || night === "en"
+        ? night
+        : resolveRootLocale({
+            preferenceCookie: context.cookies.get(LOCALE_PREFERENCE_COOKIE)?.value,
+            acceptLanguage: context.request.headers.get("Accept-Language"),
+          });
+    return context.redirect(`/${locale}/open-mic/${context.url.search}`, 302);
+  }
+
   const legacyTarget = legacyRedirectTarget(pathname);
   if (legacyTarget) {
     return context.redirect(legacyTarget + context.url.search, 301);

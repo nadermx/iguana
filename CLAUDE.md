@@ -68,6 +68,7 @@ cp config_example.py config.py   # DEBUG=True, SITE_URLS, PUBLIC_API_KEYS, EMAIL
 .venv/bin/python manage.py test api.tests.CheckoutTests.test_member_free_tickets_then_guest_discount  # one test
 .venv/bin/python manage.py test api.tests_videos   # /upload/ pieces, /videos/, the clip finder (real ffmpeg; the AI step is mocked)
 .venv/bin/python manage.py process_videos          # web copies + AI clip jobs, what the every-minute cron runs
+.venv/bin/python manage.py ad_placements           # Meta ad sets off Audience Network (dry run; --apply fixes)
 
 # Data (one-off / re-runnable, fill blanks unless --overwrite)
 .venv/bin/python manage.py import_kintana_export ~/iguana-migration/export     # client's Kintana CSV export
@@ -95,7 +96,7 @@ Local pairing: backend on `127.0.0.1:8000`, site on `127.0.0.1:4321` with `.env`
 
 | URL | Code |
 | --- | --- |
-| Public pages `/en/...`, `/es/...`, `/open-mic/` | `src/pages/{en,es}/` thin wrappers around `src/components/`, routes in `src/i18n/routes.ts` |
+| Public pages `/en/...`, `/es/...` (bare `/open-mic/` and `/menu/...` pick a locale in `src/middleware.ts`) | `src/pages/{en,es}/` thin wrappers around `src/components/`, routes in `src/i18n/routes.ts` |
 | `/api/public/v1/*`, `/api/fan/v1/*` | `backend/api/public_views.py`, `backend/api/fan_views.py` |
 | Checkout iframe `/embed/event/<id>`, `/_t/k.js`, `/orders/<token>/`, Stripe webhook | `backend/api/embed_views.py`, `backend/templates/embed/` |
 | `/pos/` (bar POS, PIN pad, printing, inventory) | `backend/pos/` (`views.py`, `api.py`, `services.py`, `views_pay.py`) |
@@ -314,6 +315,9 @@ ad account `act_178760798664478`, pixel `2122037578734069`. Always:
   non-zero `code` when it refuses, so check `code`. TikTok ad links must carry `utm_source=tiktok`.
 - 🚨 **Placements are Facebook and Instagram only, on every ad set** (`publisher_platforms`). Automatic placements
   let Audience Network eat 86% of open mic spend from 22 Nov 2026 for almost no bookings; a CTR far above 5% is the tell.
+  The server enforces it: `manage.py ad_placements --apply` (`crm/ad_placements.py`, cron every 10 minutes,
+  `journalctl -t iguana-ad-placements`) rewrites any ad set that can spend and mails NOTIFY_EMAILS when it does.
+  Turn it off with `ad_placements_guard: false` in group_vars, never by editing ad sets back.
 - 🚨 **Every PAID show passes `scripts/meta-show-campaign.py --show <key> preflight` before a peso is spent**, and
   optimises on custom conversion `1670646004630204` (paid checkouts), never plain InitiateCheckout.
 - 🚨 **Open mic ads point at `/open-mic/` and the server switches them** (`open_mic_ads --apply`, every 10 minutes):

@@ -4845,3 +4845,85 @@ class DemandNoteTests(ApiTestCase):
 
     def test_no_note_means_none(self):
         self.assertIsNone(self.api('get', f'/api/public/v1/events/{self.event.id}').json()['event']['demandNote'])
+
+
+class AdPlacementsTests(TestCase):
+    """Every Meta ad set that can spend stays on Facebook and Instagram (2026-11-30: Audience Network took 86% of
+    the open mic spend from 22 Nov for almost no bookings)."""
+
+    def setUp(self):
+        import tempfile
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        override = self.settings(META_ADS_TOKEN='t', META_AD_ACCOUNT='act_1', NOTIFY_EMAILS=['owner@example.com'],
+                                 AD_PLACEMENTS_STATE=f'{tmp.name}/state.json')
+        override.enable()
+        self.addCleanup(override.disable)
+
+    def run_with(self, adsets, apply=True, refuse=False):
+        import io
+        import urllib.error
+
+        from crm import ad_placements
+
+        posts = []
+
+        def graph(method, path, **params):
+            if method == 'GET':
+                return {'data': adsets}
+            if refuse:
+                body = json.dumps({'error': {'message': 'Invalid parameter'}}).encode()
+                raise urllib.error.HTTPError('u', 400, 'Bad Request', {}, io.BytesIO(body))
+            posts.append((path, json.loads(params['targeting'])))
+            return {'success': True}
+
+        with patch.object(ad_placements, '_graph', side_effect=graph):
+            lines = ad_placements.enforce(apply=apply)
+        return lines, posts
+
+    def adset(self, id, status='ACTIVE', end=None, **targeting):
+        base = {'geo_locations': {'cities': [{'key': '1540930'}]}, 'age_min': 18, 'locales': [6, 24]}
+        return {'id': id, 'name': f'set {id}', 'effective_status': status, 'end_time': end,
+                'targeting': {**base, **targeting}, 'campaign': {'name': 'Open mic English · reservations'}}
+
+    def test_automatic_placements_are_limited_and_the_rest_is_kept(self):
+        lines, posts = self.run_with([self.adset('1')])
+        self.assertEqual(len(posts), 1)
+        path, spec = posts[0]
+        self.assertEqual(path, '1')
+        self.assertEqual(spec['publisher_platforms'], ['facebook', 'instagram'])
+        self.assertEqual(spec['locales'], [6, 24])
+        self.assertEqual(spec['geo_locations'], {'cities': [{'key': '1540930'}]})
+        self.assertIn('automatic -> facebook+instagram', lines[0])
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_audience_network_listed_explicitly_is_dropped_with_its_positions(self):
+        _, posts = self.run_with([self.adset('1', publisher_platforms=['facebook', 'audience_network'],
+                                             facebook_positions=['feed'],
+                                             audience_network_positions=['classic', 'rewarded_video'])])
+        spec = posts[0][1]
+        self.assertEqual(spec['publisher_platforms'], ['facebook', 'instagram'])
+        self.assertEqual(spec['facebook_positions'], ['feed'])
+        self.assertNotIn('audience_network_positions', spec)
+
+    def test_leaves_alone_what_is_right_paused_or_ended(self):
+        past = (timezone.now() - timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%S%z')
+        lines, posts = self.run_with([self.adset('1', publisher_platforms=['facebook', 'instagram']),
+                                      self.adset('2', status='PAUSED'),
+                                      self.adset('3', status='CAMPAIGN_PAUSED'),
+                                      self.adset('4', end=past)])
+        self.assertEqual(posts, [])
+        self.assertEqual(mail.outbox, [])
+        self.assertIn('every ad set that can spend', lines[0])
+
+    def test_dry_run_changes_nothing(self):
+        lines, posts = self.run_with([self.adset('1')], apply=False)
+        self.assertEqual(posts, [])
+        self.assertIn('dry run', lines[0])
+
+    def test_a_refusal_mails_once_not_every_ten_minutes(self):
+        lines, _ = self.run_with([self.adset('1')], refuse=True)
+        self.assertIn('REFUSED', lines[0])
+        self.run_with([self.adset('1')], refuse=True)
+        self.assertEqual(len(mail.outbox), 1)
