@@ -230,7 +230,9 @@ only those, go through `38.248.6.43` (travel.to's Postfix, which Outlook accepts
 iguanacomedy.com (Cloudflare) and iguanacomedy.mx (vps.org), verified at the authoritative servers before the map
 was armed, and 38.86.78.36 is in the relay's `mynetworks` (`~/travel.to/ansible/setup_email.yml`, live backup
 `main.cf.bak-add-iguana-20261130`). DKIM still signs here. Delisting the IP itself needs a Microsoft account at
-olcsupport.office.com; the relay makes that optional.
+olcsupport.office.com; the relay makes that optional. A scripted signup for that account (Playwright, 2026-11-30) was
+blocked by Microsoft twice, once outright and once after the press-and-hold check: a person has to create it in a
+normal browser, using the password kept in `~/.credentials/microsoft/iguanacomedy/`.
 
 Gmail's `452 4.2.2 out of storage space` deferrals in the same runs are recipients with full inboxes, retried
 hourly and not ours to fix. Typo domains (`gmail.con`, `hotmai.com`, `yahoo.con`, `gmail.vo`, `hitmail.com`) are
