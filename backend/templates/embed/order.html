@@ -14,6 +14,7 @@
   .btn.ghost:hover { background: var(--brand-soft); color: var(--ink); }
   .next-show { margin: 0; }
   .next-show a { color: inherit; font-weight: 600; }
+  .show-up { background: var(--brand-soft); border-color: var(--ink); }
   .status { display: inline-block; font-size: .7rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: var(--brand-soft); }
 </style>
 {% endblock %}
@@ -33,6 +34,9 @@
     <p class="ok">{% t lang "This order is {0}. Tickets appear here once payment completes." status_label %}</p>
   {% else %}
     <p class="muted">{% t lang "Booked by {0}. Show the code for each ticket at the door." order.customer_name|default:order.customer_email %}</p>
+    {% if show_up %}
+      <section class="card show-up"><p><strong>{{ show_up }}</strong></p>{% if cancel_line %}<p>{{ cancel_line }}</p>{% endif %}</section>
+    {% endif %}
     {% if order.pay_at_door_cents %}
       <section class="card">
         <p><strong>{% t lang "Pay {0} at the door." order.pay_at_door_cents|money:order.currency %}</strong></p>

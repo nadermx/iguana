@@ -74,8 +74,13 @@ ENGLISH_LOCALES = [6, 24]              # English (US), English (UK)
 # InitiateCheckout fires when someone puts their name and email in, several times for every sale, and the backend
 # reports it server-side exactly like Purchase. It is the deepest event this budget can actually supply. Purchase
 # is still recorded and still what we judge the campaigns on; it is just not what delivery is steered by yet.
-# Move this back to PURCHASE once a reservations ad set is clearing about 50 sales a week on its own.
-CONVERSION_EVENT = 'INITIATED_CHECKOUT'
+#
+# 2026-11-30, owner: optimise on bookings from the week after the 2 Dec night. InitiateCheckout on automatic
+# placements had let Audience Network buy cheap checkouts that never booked. The '· purchase' ad sets were built by
+# copying the live '· checkout' ones (paused, same targeting, budget and ads) and the server's open mic autopilot
+# makes the switch on 3 Dec (crm/open_mic_ads.SWITCH_TO_PURCHASE), pausing the checkout ones. Live IDs:
+# Spanish 120251294505800182, English 120251294510020182.
+CONVERSION_EVENT = 'PURCHASE'
 # Meta refuses to edit the pixel, conversion event or optimisation of an ad set once it has been published
 # ("no puedes editar ... después de publicarlo"). Changing what we steer on therefore means a NEW ad set, so the
 # event is part of the name: a different event produces a different name, the new ad set is built, and the one it

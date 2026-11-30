@@ -117,6 +117,9 @@ ES = {
 
     # API errors the site shows as-is (translated by api.middleware.TranslateErrorsMiddleware)
     'A valid email is required': 'Se requiere un correo electrónico válido.',
+    'Please write a message': 'Escribe un mensaje, por favor.',
+    'Plans changed? Please cancel. On the day of the show we email you a link to give your seat back, so somebody else can come in.':
+        '¿Cambiaron tus planes? Por favor cancela. El día del show te mandamos un correo con un enlace para liberar tu lugar, así alguien más puede entrar.',
     'Billing is not available for this account': 'La facturación no está disponible para esta cuenta.',
     'Body must be a JSON object': 'La solicitud no es válida.',
     'Enter a valid email address': 'Escribe un correo electrónico válido.',
@@ -302,12 +305,14 @@ ES = {
         'Te esperamos hoy en {0}, {1}.',
     'Arrive when doors open to get the best seats.':
         'Llega cuando abran las puertas para alcanzar los mejores lugares.',
-    'Arrive when doors open so your seat is still yours.':
-        'Llega cuando abran las puertas para que tu lugar siga siendo tuyo.',
-    'Cannot make it any more? Give your seat back so somebody else can come in:':
-        '¿Ya no puedes venir? Devuelve tu lugar para que alguien más pueda entrar:',
-    'Cannot make it any more? Give your seats back so somebody else can come in:':
-        '¿Ya no pueden venir? Devuelve tus lugares para que alguien más pueda entrar:',
+    'Be here when doors open at {0} and check in at the door. We sometimes book more people than we have seats, because not everyone comes, so seats go to whoever checks in first.':
+        'Llega cuando abran las puertas, a las {0}, y regístrate en la entrada. A veces reservamos más lugares de los que hay, porque no todos vienen, así que los asientos son para quien llega primero.',
+    'Be here when doors open and check in at the door. We sometimes book more people than we have seats, because not everyone comes, so seats go to whoever checks in first.':
+        'Llega cuando abran las puertas y regístrate en la entrada. A veces reservamos más lugares de los que hay, porque no todos vienen, así que los asientos son para quien llega primero.',
+    'Cannot make it any more? Please give your seat back so somebody else can come in:':
+        '¿Ya no puedes venir? Por favor devuelve tu lugar para que alguien más pueda entrar:',
+    'Cannot make it any more? Please give your seats back so somebody else can come in:':
+        '¿Ya no pueden venir? Por favor devuelve tus lugares para que alguien más pueda entrar:',
     'Tonight: {0}':
         'Hoy: {0}',
     'Give your seat back':

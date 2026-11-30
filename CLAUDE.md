@@ -275,6 +275,10 @@ and a new string should go through one of them rather than be written inline:
   doors 20:00, show 21:00): type `Free reserved seat`, 0.00, capacity 80, not pay-at-door. The `Drink, ordered in
   advance` type is inactive on every night. The paid model (50 MXN / 5 USD with a drink) is dormant code whose
   strings never render; never quote it as the economics.
+- **Every open mic booking is told to come at doors and to cancel if plans change** (owner, 2026-11-30): we book
+  past the room, so seats go to whoever checks in first. One line pair, the same words on `/open-mic/`
+  (`showUpLine`, `openMic.cancel`), the order page, the confirmation and the reminder (`sales.sharing.show_up_line`,
+  `cancel_line`). The reminder that carries the give-back link goes at 16:00.
 - All 80 seats are reservable, so there are no walk-in seats to promise. A sold-out open mic is SHOWN on the lander
   with AGOTADO and `walkInLine()` ("not everyone who reserves turns up"), never a number and never skipped.
 - 🔑 **The calendar extends itself**: a Sunday cron runs `setup_open_mics --weeks-ahead 14 --only-new` and never
@@ -320,6 +324,9 @@ ad account `act_178760798664478`, pixel `2122037578734069`. Always:
   Turn it off with `ad_placements_guard: false` in group_vars, never by editing ad sets back.
 - 🚨 **Every PAID show passes `scripts/meta-show-campaign.py --show <key> preflight` before a peso is spent**, and
   optimises on custom conversion `1670646004630204` (paid checkouts), never plain InitiateCheckout.
+- **Open mic ad sets optimise on bookings (Purchase) from 3 Dec 2026** (owner). Meta cannot change a published
+  ad set's goal, so `· purchase` copies sit beside the `· checkout` ones and `crm.open_mic_ads.SWITCH_TO_PURCHASE`
+  makes the autopilot run the purchase set and pause the checkout one from that date.
 - 🚨 **Open mic ads point at `/open-mic/` and the server switches them** (`open_mic_ads --apply`, every 10 minutes):
   a night's ads run only on the show day and the two days before, stop when full or under an hour away, and a
   hand pause inside that window is undone. Stop it with `open_mic_ads_autopilot: false`, deploy, then
@@ -363,7 +370,7 @@ ad account `act_178760798664478`, pixel `2122037578734069`. Always:
 Detail and evidence: **`docs/mail.md`**. `iguana-mail` on the server reads the local copy of every human alias
 (`iguana-mail`, `show 37`, `search reservation`, `list --box dmarc`).
 
-- Automatic sends (all Playa time): `send_show_reminders` daily 10:00 (open mics carry a give-your-seat-back link,
+- Automatic sends (all Playa time): `send_show_reminders` daily 16:00 (moved from 10:00 on 2026-11-30; open mics carry a give-your-seat-back link,
   paid shows do not), `send_whats_on` Monday 09:00, `send_after_show` daily 11:00 (stamped, so it never sends twice,
   and it must not thank anyone for coming: attendance is not a fact we hold).
 - 🔑 **The weekly mail is ONE language per reader** (`crm.mail.reader_language`: contact locale, else latest booking,
@@ -374,6 +381,12 @@ Detail and evidence: **`docs/mail.md`**. `iguana-mail` on the server reads the l
 - 🚨 **Only no-such-mailbox bounces unsubscribe** (5.1.x). A `5.7.1` is Gmail refusing our IPv4 (Spamhaus PBL).
 - 🚨 Postfix keeps `smtp_mx_session_limit = 1` and `smtp_balance_inet_protocols = no`; check the running master
   after a change, not just `postconf`.
+
+### `/menu/` suggestions
+
+`MenuFeedback.astro` under the menu posts to form endpoint `menu-feedback` (migration `catalog/0021`). Email is
+optional there (`settings.OPTIONAL_EMAIL_FORMS`) and the alert goes to Andrew and John, not NOTIFY_EMAILS
+(`settings.FORM_NOTIFY_EMAILS`). Rows are `FormSubmission`s in the admin.
 
 ### `/comic/` and `/drop/` (detail: `docs/comic-and-drop.md`)
 

@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import { TableOrderIsland } from "./TableOrderIsland";
+import MenuFeedback from "./MenuFeedback.astro";
 import { site } from "../../content/site";
 import type { Locale } from "../../i18n/locale";
 import { localizePath } from "../../i18n/routes";
@@ -128,6 +129,8 @@ const orderHref = `/${locale}/menu/show/`;
         </>
       )
     }
+
+    <MenuFeedback locale={locale} table={table} />
 
     <div class="mt-12 flex flex-wrap gap-6 text-xs font-semibold uppercase tracking-[0.35em] text-brand">
       <a class="underline-offset-4 hover:underline" href={localizePath(locale, "events")}>{copy.shows} →</a>

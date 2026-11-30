@@ -69,6 +69,16 @@ export function walkInLine(evt: KintanaPublicEvent, locale: Locale): string {
 }
 
 /**
+ * Why to turn up at doors (owner, 2026-11-30): reservations run past the room because not everyone comes, so a
+ * reservation is a place in the queue and the seats go to whoever checks in first. Said beside the checkout, and
+ * in the same words on the order page and in the emails (backend `sales.sharing.show_up_line`).
+ */
+export function showUpLine(evt: KintanaPublicEvent, locale: Locale): string {
+  const doors = formatEventTime(evt.doorsOpen, locale);
+  return doors ? t(locale, "openMic.showUp", { doors }) : t(locale, "openMic.showUpNoTime");
+}
+
+/**
  * Every open mic night still to come in each language, sold-out ones included, soonest first. The lander shows a
  * sold-out night as sold out (with how to get in anyway) rather than hiding it, since it is still happening.
  */

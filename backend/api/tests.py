@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 import pathlib
 import re
 from unittest.mock import patch
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.conf import settings
 from django.core import mail
@@ -4136,6 +4136,53 @@ class OpenMicAdsAutopilotTests(ApiTestCase):
                                         language='es', tags=['open-mic'], doors_open='20:00', show_time='21:00',
                                         date=datetime.combine(self.day, time.min, tzinfo=CANCUN_TZ))
         self.seat = TicketType.objects.create(event=self.mic, name='Free reserved seat', price_cents=0, capacity=60)
+        # The fixtures below name the '· checkout' ad set; keep them in that era whatever today's date is. The
+        # switch to '· purchase' has its own tests.
+        from crm import open_mic_ads
+
+        switch = patch.object(open_mic_ads, 'SWITCH_TO_PURCHASE', date(2099, 1, 1))
+        switch.start()
+        self.addCleanup(switch.stop)
+
+    def run_switch(self, adsets, switch):
+        from crm import open_mic_ads
+
+        posts = []
+
+        def graph(method, path, **params):
+            if method == 'GET' and path.endswith('/adsets'):
+                return {'data': adsets}
+            if method == 'GET':
+                return {'data': [{'id': '1', 'name': open_mic_ads.CAMPAIGNS['es'], 'status': 'ACTIVE'},
+                                 {'id': '2', 'name': open_mic_ads.CAMPAIGNS['en'], 'status': 'PAUSED'}]}
+            posts.append((path, params))
+            return {'success': True}
+
+        with self.settings(META_ADS_TOKEN='t'), patch.object(open_mic_ads, 'SWITCH_TO_PURCHASE', switch), \
+                patch.object(open_mic_ads, '_graph', side_effect=graph):
+            lines = open_mic_ads.sync(apply=True, now=self.at(9, days=-2))
+        return lines, posts
+
+    def test_from_the_switch_date_bookings_run_and_checkouts_pause(self):
+        """Owner, 2026-11-30: optimise on bookings after the 2 Dec night."""
+        adsets = [{'id': '11', 'name': 'Tuesdays · reservations · checkout', 'status': 'ACTIVE',
+                   'ads': {'data': [{'id': '111', 'name': 'flyer', 'status': 'ACTIVE'}]}},
+                  {'id': '12', 'name': 'Tuesdays · reservations · purchase', 'status': 'PAUSED',
+                   'ads': {'data': [{'id': '121', 'name': 'flyer', 'status': 'PAUSED'},
+                                    {'id': '122', 'name': 'old · retired', 'status': 'PAUSED'}]}}]
+        before = self.at(9, days=-2).astimezone(CANCUN_TZ).date()
+        _, posts = self.run_switch(adsets, before)
+        self.assertEqual(sorted(posts), [('11', {'status': 'PAUSED'}), ('12', {'status': 'ACTIVE'}),
+                                         ('121', {'status': 'ACTIVE'})])
+
+    def test_before_the_switch_date_the_purchase_ad_set_stays_paused(self):
+        adsets = [{'id': '11', 'name': 'Tuesdays · reservations · checkout', 'status': 'ACTIVE',
+                   'ads': {'data': [{'id': '111', 'name': 'flyer', 'status': 'ACTIVE'}]}},
+                  {'id': '12', 'name': 'Tuesdays · reservations · purchase', 'status': 'PAUSED',
+                   'ads': {'data': [{'id': '121', 'name': 'flyer', 'status': 'PAUSED'}]}}]
+        after = self.at(9, days=-2).astimezone(CANCUN_TZ).date() + timedelta(days=1)
+        _, posts = self.run_switch(adsets, after)
+        self.assertEqual(posts, [])
 
     def at(self, hour, minute=0, days=0):
         return datetime.combine(self.day + timedelta(days=days), time(hour, minute), tzinfo=CANCUN_TZ)
@@ -4437,7 +4484,7 @@ class DayOfReminderTests(ApiTestCase):
         _, free_body = message_for(free, self.early())
         _, paid_body = message_for(paid, self.early())
         self.assertIn(release_url(free), free_body)
-        self.assertIn('Devuelve tu lugar', free_body)
+        self.assertIn('devuelve tu lugar', free_body)
         self.assertNotIn('/release/', paid_body)
         self.assertIn('mejores lugares', paid_body)
         self.assertNotIn('siga siendo tuyo', paid_body)
@@ -4927,3 +4974,40 @@ class AdPlacementsTests(TestCase):
         self.assertIn('REFUSED', lines[0])
         self.run_with([self.adset('1')], refuse=True)
         self.assertEqual(len(mail.outbox), 1)
+
+
+class MenuFeedbackTests(ApiTestCase):
+    """/menu/ asks what the bar is missing (owner, 2026-11-30): no email needed, and it goes to Andrew and John."""
+
+    def setUp(self):
+        super().setUp()
+        FormEndpoint.objects.get_or_create(slug='menu-feedback', defaults={'intent': 'custom', 'title': 'Menu suggestion'})
+        override = self.settings(NOTIFY_EMAILS=['general@example.com'],
+                                 FORM_NOTIFY_EMAILS={'menu-feedback': ['andrew@example.com', 'john@example.com']})
+        override.enable()
+        self.addCleanup(override.disable)
+
+    def send(self, body):
+        return self.api('post', '/api/public/v1/endpoints/menu-feedback/submit', body)
+
+    def test_no_email_needed_and_it_goes_to_the_named_people(self):
+        res = self.send({'email': '', 'fields': {'message': 'Mezcal, por favor', 'locale': 'es'}})
+        self.assertTrue(res.json()['ok'])
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['andrew@example.com', 'john@example.com'])
+        self.assertIn('Mezcal, por favor', mail.outbox[0].body)
+        self.assertIn('Spanish', mail.outbox[0].body)
+        self.assertFalse(Contact.objects.exists())
+
+    def test_an_email_left_is_the_reply_address(self):
+        self.send({'email': 'Guest@Example.com', 'fields': {'message': 'More IPAs please', 'locale': 'en'}})
+        self.assertIn('Reply to: guest@example.com', mail.outbox[0].body)
+
+    def test_an_empty_message_or_a_bad_email_is_refused(self):
+        self.assertEqual(self.send({'email': '', 'fields': {'message': '  '}}).status_code, 400)
+        self.assertEqual(self.send({'email': 'nope', 'fields': {'message': 'Mezcal please'}}).status_code, 400)
+        self.assertEqual(mail.outbox, [])
+
+    def test_other_forms_still_need_an_email(self):
+        res = self.api('post', '/api/public/v1/endpoints/contact/submit', {'email': '', 'fields': {'message': 'hi there'}})
+        self.assertEqual(res.status_code, 400)

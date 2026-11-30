@@ -13,8 +13,8 @@ Tuesday (or every Wednesday) in turn. The night that decides whether it runs is 
 
 The switch is the CAMPAIGN status. Which ad sets inside it are live is a builder decision
 (`scripts/meta-openmic-campaigns.py` pauses superseded ones and keeps the retired reach campaigns off), so the
-only ad set this ever touches is the builder's current one, named `... · checkout`, and its ads, and only inside
-the window. Before that (until 2026-10-19) a pause made on the ad set or the ads by hand left the campaign ACTIVE
+only ad sets this ever touches are the live one (`... · checkout`, `... · purchase` from 3 Dec 2026, see
+live_suffixes) with its ads, and the one it replaced, and only inside the window. Before that (until 2026-10-19) a pause made on the ad set or the ads by hand left the campaign ACTIVE
 over nothing that could deliver, and this logged "ACTIVE already" every ten minutes while the Spanish night went
 five days and the English one eight without spending a peso.
 
@@ -29,7 +29,7 @@ import pathlib
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -51,8 +51,13 @@ CAMPAIGNS = {'es': 'Open mic Spanish · reservations', 'en': 'Open mic English �
 STOP_BEFORE_SHOW = timedelta(hours=1)
 # The show day plus the two before it, counted on the Cancun calendar: a Tuesday night starts on Sunday at 00:00.
 RUN_DAYS = 3
-# The builder's current ad set in each campaign ends with this (its EVENT_TAG for INITIATED_CHECKOUT).
-LIVE_ADSET_SUFFIX = ' · checkout'
+# The ad set in each campaign that runs, by what it optimises for (the builder's EVENT_TAG). Owner, 2026-11-30:
+# optimise on bookings (Purchase) from the week after the 2 Dec English night. Meta will not change an ad set's
+# goal once published, so the '· purchase' ad sets were built beside the '· checkout' ones (same targeting,
+# budget and ads, paused) and the switch is made here by date: from SWITCH_TO_PURCHASE the purchase ad set is
+# the live one and the checkout one is paused, so neither runs against the other.
+CHECKOUT_SUFFIX, PURCHASE_SUFFIX = ' · checkout', ' · purchase'
+SWITCH_TO_PURCHASE = date(2026, 12, 3)
 # Ads the owner retired by hand: rename the ad to end in this and the autopilot leaves it paused.
 RETIRED_SUFFIX = ' · retired'
 FALLBACK_SHOW_TIME = time(21, 0)
@@ -181,7 +186,7 @@ def sync(apply=False, now=None):
                     continue
             lines.append(f'{lang}: {found["status"]} -> {want}{"" if apply else " (dry run)"} ({reason}; night {night})')
         if run:
-            lines += [f'{lang}: {line}' for line in _resume_inside(found['id'], apply)]
+            lines += [f'{lang}: {line}' for line in _resume_inside(found['id'], apply, now)]
     if apply:
         lines += alert_owner(refused, now)
     return lines
@@ -269,16 +274,31 @@ def alert_owner(refused, now=None):
     return lines
 
 
-def _resume_inside(campaign_id, apply):
-    """Un-pause the builder's ad set and its ads, so an ACTIVE campaign has something that can spend."""
+def live_suffixes(now=None):
+    """(the suffix of the ad set that runs, the suffix of the one it replaced)."""
+    if timezone.localdate(now or timezone.now()) >= SWITCH_TO_PURCHASE:
+        return PURCHASE_SUFFIX, CHECKOUT_SUFFIX
+    return CHECKOUT_SUFFIX, PURCHASE_SUFFIX
+
+
+def _resume_inside(campaign_id, apply, now=None):
+    """Un-pause the live ad set and its ads, so an ACTIVE campaign has something that can spend, and pause the
+    ad set it replaced."""
+    live_suffix, other_suffix = live_suffixes(now)
     adsets = _graph('GET', f'{campaign_id}/adsets', fields='id,name,status,ads.limit(50){id,name,status}',
                     limit=50).get('data', [])
-    live = [a for a in adsets if a['name'].endswith(LIVE_ADSET_SUFFIX)]
-    if not live:
-        log.warning('open mic campaign %s has no ad set ending %r, nothing can deliver', campaign_id,
-                    LIVE_ADSET_SUFFIX)
-        return [f'no ad set ending "{LIVE_ADSET_SUFFIX.strip()}", NOTHING CAN DELIVER']
     lines = []
+    for adset in adsets:
+        if adset['name'].endswith(other_suffix) and adset['status'] != 'PAUSED':
+            if apply:
+                _graph('POST', adset['id'], status='PAUSED')
+            log.warning('open mic %s superseded by the%s ad set, %s', adset['name'], live_suffix,
+                        'paused' if apply else 'would pause')
+            lines.append(f'{adset["status"]} -> PAUSED{"" if apply else " (dry run)"} {adset["name"]} (superseded)')
+    live = [a for a in adsets if a['name'].endswith(live_suffix)]
+    if not live:
+        log.warning('open mic campaign %s has no ad set ending %r, nothing can deliver', campaign_id, live_suffix)
+        return lines + [f'no ad set ending "{live_suffix.strip()}", NOTHING CAN DELIVER']
     for adset in live:
         paused = [adset] if adset['status'] == 'PAUSED' else []
         # An ad renamed to end in RETIRED_SUFFIX was taken out on purpose (2026-11-11: a flyer with the wrong show

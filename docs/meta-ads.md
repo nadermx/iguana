@@ -117,6 +117,11 @@ CAMPAIGN status only, never the ad sets, so the builder's choices (superseded ad
 at the same daily figure. Raise the daily budget if the nights stop filling. Raised 25% the same day (Spanish 220 to 275, English 200 to 250 MXN/day).
 ⚠ Inside the window a pause in Ads Manager is undone within ten minutes (and a resume outside it). To stop them
 deliberately set `open_mic_ads_autopilot: false` in `group_vars/all`, deploy, then run `meta-openmic-campaigns.py pause`.
+**From 3 Dec 2026 the open mics optimise on bookings (Purchase)**, owner's call after the Audience Network week.
+Built 2026-11-30 by copying each live `· checkout` ad set (targeting, budget, active ads) into a paused
+`· purchase` one: Spanish `120251294505800182`, English `120251294510020182`. `crm.open_mic_ads.SWITCH_TO_PURCHASE`
+makes the autopilot treat `· purchase` as live from that date and pause the `· checkout` set. Bookings are about
+40 to 70 a week per night, under Meta's 50-a-week learning guide, so expect a noisier first fortnight.
 **Paid shows are not windowed**: `meta-show-campaign.py` starts each ad set as soon as it is built (`start_time` now
 plus 2 minutes) and ends it at the show.
 Found 2026-09-26 with both campaigns paused by hand alongside Privilegio and nothing delivering.

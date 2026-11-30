@@ -582,16 +582,16 @@
           timeout 5m {{ app_dir }}/backend/venv/bin/python {{ app_dir }}/backend/manage.py
           ad_placements --apply 2>&1 | logger -t iguana-ad-placements
 
-    - name: Morning-of reminder to tonight's audience
+    - name: Afternoon-of reminder to tonight's audience
       become: true
       cron:
         name: iguana show reminders
         disabled: "{{ not (show_reminders_enabled | default(true) | bool) }}"
         user: "{{ deploy_user }}"
-        # 15:00 UTC is 10:00 in Playa: early enough that a released open mic seat can still be booked by
-        # somebody else during the day, late enough not to land before people are up. Stamped per booking, so
-        # a double fire or a hand re-run sends nothing twice.
-        hour: "15"
+        # 21:00 UTC is 16:00 in Playa (owner, 2026-11-30, moved from 10:00): close enough to the night that
+        # people know whether they are coming and give the seat back, with four hours left before doors for
+        # somebody else to take it. Stamped per booking, so a double fire or a hand re-run sends nothing twice.
+        hour: "21"
         minute: "0"
         job: >-
           timeout 20m {{ app_dir }}/backend/venv/bin/python {{ app_dir }}/backend/manage.py send_show_reminders

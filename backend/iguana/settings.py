@@ -16,6 +16,13 @@ STRIPE_PUBLISHABLE_KEY = getattr(config, 'STRIPE_PUBLISHABLE_KEY', '')
 STRIPE_SECRET_KEY = getattr(config, 'STRIPE_SECRET_KEY', '')
 STRIPE_WEBHOOK_SECRET = getattr(config, 'STRIPE_WEBHOOK_SECRET', '')
 NOTIFY_EMAILS = getattr(config, 'NOTIFY_EMAILS', [])
+# Forms whose alert goes to named people instead of NOTIFY_EMAILS. Menu suggestions go to Andrew and John
+# (owner, 2026-11-30).
+FORM_NOTIFY_EMAILS = getattr(config, 'FORM_NOTIFY_EMAILS', {
+    'menu-feedback': ['andrew@iguanacomedy.com', 'john@iguanacomedy.com'],
+})
+# Forms a guest can send without an email address: somebody at a table telling us what the bar lacks.
+OPTIONAL_EMAIL_FORMS = getattr(config, 'OPTIONAL_EMAIL_FORMS', {'menu-feedback'})
 # Who hears when the /chat/ agent's Claude account is signed out on the server (only a person can sign it back in;
 # hello@ forwards to Andrew, who holds the account's phone, and John).
 CHAT_ALERT_EMAILS = getattr(config, 'CHAT_ALERT_EMAILS', ['hello@iguanacomedy.com'])

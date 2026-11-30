@@ -29,6 +29,22 @@ def is_open_mic(event):
     return bool(event and 'open-mic' in (event.tags or []))
 
 
+def show_up_line(lang, event):
+    """Why to turn up at doors (owner, 2026-11-30), the same words as the site's `showUpLine`: reservations run
+    past the room because not everyone comes, so the seats go to whoever checks in first."""
+    from api.templatetags.showtime import clock12
+
+    if event and event.doors_open:
+        return tr(lang, 'Be here when doors open at {0} and check in at the door. We sometimes book more people than we have seats, because not everyone comes, so seats go to whoever checks in first.',  # noqa: E501
+                  clock12(event.doors_open, lang))
+    return tr(lang, 'Be here when doors open and check in at the door. We sometimes book more people than we have seats, because not everyone comes, so seats go to whoever checks in first.')  # noqa: E501
+
+
+def cancel_line(lang):
+    """Ask an open mic booker who cannot come to cancel (owner, 2026-11-30). The day-of reminder carries the link."""
+    return tr(lang, 'Plans changed? Please cancel. On the day of the show we email you a link to give your seat back, so somebody else can come in.')
+
+
 def base_url():
     return (settings.SITE_URLS[0] if settings.SITE_URLS else settings.BACKEND_URL).rstrip('/')
 

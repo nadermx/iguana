@@ -26,7 +26,7 @@ from .i18n import normalize, tr
 from .links import order_url, public_base
 from .models import Order
 from .services import DATE_FORMATS
-from .sharing import is_open_mic
+from .sharing import is_open_mic, show_up_line
 
 log = logging.getLogger(__name__)
 
@@ -104,14 +104,13 @@ def message_for(order, now=None):
         lines.append(event.venue_label)
     # The free seat can be given away if they are late; a paid one cannot, so the paid line is about getting
     # a good seat, never about losing it (owner, 2026-09-27).
-    lines += ['', tr(lang, 'Arrive when doors open so your seat is still yours.') if free_mic
-              else tr(lang, 'Arrive when doors open to get the best seats.')]
+    lines += ['', show_up_line(lang, event) if free_mic else tr(lang, 'Arrive when doors open to get the best seats.')]
     lines += ['', tr(lang, 'Your seats (show this at the door): {0}', order_url(order)) if free_mic
               else tr(lang, 'Your tickets (show this at the door): {0}', order_url(order))]
     if free_mic:
-        give_back = ('Cannot make it any more? Give your seat back so somebody else can come in:'
+        give_back = ('Cannot make it any more? Please give your seat back so somebody else can come in:'
                      if seats == 1 else
-                     'Cannot make it any more? Give your seats back so somebody else can come in:')
+                     'Cannot make it any more? Please give your seats back so somebody else can come in:')
         lines += ['', tr(lang, give_back), release_url(order)]
     lines += ['', tr(lang, 'See you there,'), 'Iguana Comedy', 'iguanacomedy.com']
     subject = tr(lang, 'Tonight: {0}', order.event_name)

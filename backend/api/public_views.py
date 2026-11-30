@@ -159,7 +159,8 @@ def endpoint_submit(request, slug):
         return error('Unknown form', 404)
     body = request.json
     email = str(body.get('email', '')).strip().lower()
-    if '@' not in email or len(email) > 254:
+    email_optional = endpoint.slug in settings.OPTIONAL_EMAIL_FORMS
+    if (email or not email_optional) and ('@' not in email or len(email) > 254):
         return error('A valid email is required')
     fields = {str(k)[:80]: str(v)[:5000] for k, v in (body.get('fields') or {}).items()} if isinstance(body.get('fields'), dict) else {}
     context = {str(k)[:80]: str(v)[:2000] for k, v in (body.get('context') or {}).items()} if isinstance(body.get('context'), dict) else {}
@@ -189,10 +190,21 @@ def endpoint_submit(request, slug):
         remember_on_contact(_join_newsletter(email, context, lang=fields.get('locale') or 'en'), visitor)
         # A sign-up is not an enquiry: no alert email per subscriber.
         return JsonResponse({'ok': True, 'successMessage': endpoint.success_message or None, 'redirectUrl': None, 'id': submission.pk})
-    contact = upsert_contact(email, 'CONTACT_FORM', fields.get('firstName', '') or fields.get('first_name', ''),
-                             fields.get('lastName', '') or fields.get('last_name', ''), phone)
-    remember_on_contact(contact, visitor)
-    if settings.NOTIFY_EMAILS:
+    if email_optional and not str(fields.get('message', '')).strip():
+        return error('Please write a message')
+    if email:
+        contact = upsert_contact(email, 'CONTACT_FORM', fields.get('firstName', '') or fields.get('first_name', ''),
+                                 fields.get('lastName', '') or fields.get('last_name', ''), phone)
+        remember_on_contact(contact, visitor)
+    named = settings.FORM_NOTIFY_EMAILS.get(endpoint.slug)
+    if named:
+        language = {'es': 'Spanish', 'en': 'English'}.get(fields.get('locale', ''), fields.get('locale', '') or '?')
+        lines = [str(fields.get('message', '')).strip(), '',
+                 f'Written in {language} on {context.get("page") or endpoint.slug}.',
+                 f'Reply to: {email}' if email else 'No email left, so there is nobody to reply to.']
+        send_mail(f'{endpoint.title or endpoint.slug}: {str(fields.get("message", "")).strip()[:60]}',
+                  '\n'.join(lines), settings.DEFAULT_FROM_EMAIL, named, fail_silently=True)
+    elif settings.NOTIFY_EMAILS:
         lines = [f'Form: {endpoint.slug}', f'Email: {email}', f'Phone: {phone}', ''] + [f'{k}: {v}' for k, v in fields.items()]
         send_mail(f'New {endpoint.title or endpoint.slug} enquiry from {email}', '\n'.join(lines),
                   settings.DEFAULT_FROM_EMAIL, settings.NOTIFY_EMAILS, fail_silently=True)

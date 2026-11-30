@@ -155,7 +155,7 @@ resolver". The box resolves through one, so the PBL claim above cannot be checke
 
 ## The mails that go out on their own (moved from CLAUDE.md, 2026-10-23)
 
-- **Daily 10:00 Playa**: `send_show_reminders` writes to everyone booked for TONIGHT (`sales/reminders.py`,
+- **Daily 16:00 Playa** (10:00 until 2026-11-30): `send_show_reminders` writes to everyone booked for TONIGHT (`sales/reminders.py`,
   stamped with `Order.reminder_sent_at`, probes and promoter imports skipped). **Open mics carry a "give your seat
   back" link** (`/orders/<token>/release/`); **paid shows get the reminder only**, because a paid ticket given
   back is a refund conversation (owner, 2026-09-27). Releasing sets the order CANCELLED plus `released_at`, and

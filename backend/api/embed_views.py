@@ -19,7 +19,8 @@ from crm.optin import confirm as confirm_optin
 from crm.optin import email_from_token as email_from_optin_token
 from crm.unsubscribe import email_from_token, resume_marketing, stop_marketing
 from sales.ad_reporting import report_checkout_engaged, report_payment_info_added
-from sales.sharing import is_open_mic, paid_show_offer, share_is_free, share_message, share_url, whatsapp_url
+from sales.sharing import (cancel_line, is_open_mic, paid_show_offer, share_is_free, share_message, share_url,
+                           show_up_line, whatsapp_url)
 from sales.i18n import lang_from_request, normalize, tr
 from sales.links import order_url
 from sales.reminders import can_release, release
@@ -303,6 +304,10 @@ def order_page(request, token):
         'share_message': share_message(order),
         # An open mic booker is offered the next paid show in that night's language (owner, 2026-10-09).
         'paid_show': paid_show_offer(order, 'om-thanks') if order.status == Order.COMPLETED else None,
+        # Reservations run past the room on open mic nights, so the booking is a place in the queue (owner,
+        # 2026-11-30): say so where they look right after booking.
+        'show_up': show_up_line(lang, order.event) if is_open_mic(order.event) else '',
+        'cancel_line': cancel_line(lang) if is_open_mic(order.event) else '',
     })
 
 

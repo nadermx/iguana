@@ -15,7 +15,7 @@ from crm.models import Contact
 from sales.ad_reporting import report_purchase
 from sales.i18n import normalize, tr
 from sales.links import order_url
-from sales.sharing import is_open_mic, paid_show_offer, share_url
+from sales.sharing import cancel_line, is_open_mic, paid_show_offer, share_url, show_up_line
 from sales.models import Membership, Order, OrderItem, Ticket
 
 
@@ -333,6 +333,8 @@ def send_order_confirmation(order):
     descriptions = sorted({i.ticket_type.details(lang) for i in items if i.ticket_type and i.ticket_type.details(lang)})
     if descriptions:
         lines += [''] + descriptions
+    if is_open_mic(event):
+        lines += ['', show_up_line(lang, event), cancel_line(lang)]
     if order.pay_at_door_cents:
         seats = sum(i.quantity for i in items)
         amount = format_money(order.pay_at_door_cents, order.currency)

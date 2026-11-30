@@ -30,7 +30,7 @@ import { loadEventsForCalendarPages } from "../lib/events-catalog";
 import { holidayNotice } from "../lib/holiday-notice";
 import { createLocalizedKintanaClient, getKintanaEnv } from "../lib/kintana-env";
 import { logKintanaError, logKintanaSuccess } from "../lib/kintana-error";
-import { formatSeatPrice, isFreeToReserve, upcomingOpenMics, walkInLine } from "../lib/open-mics";
+import { formatSeatPrice, isFreeToReserve, showUpLine, upcomingOpenMics, walkInLine } from "../lib/open-mics";
 import type { Locale } from "../i18n/locale";
 import { localizePath } from "../i18n/routes";
 import { t } from "../i18n/ui";
@@ -92,7 +92,7 @@ const copy = {
     headline: "Open mic nights in Playa del Carmen",
     lede: "Free stand-up every week at Iguana Comedy. Come and watch, or sign up at the door and do five minutes yourself.",
     seatBody:
-      "The room holds 80 and the open mics fill up. Entry is always free, but without a reservation we may have to turn you away once we are full. Reserving is free too and holds your seat.",
+      "The room holds 80 and the open mics fill up. Entry is always free, but without a reservation we may have to turn you away once we are full. Reserving is free too.",
     nights: {
       es: { show: "Open mic in Spanish", detail: "Sign-up list 8:00 pm · Show 9:00 pm", tab: "Tue · Spanish" },
       en: { show: "Open mic in English", detail: "Doors 8:00 pm · Show 9:00 pm", tab: "Wed · English" },
@@ -116,7 +116,7 @@ const copy = {
     headline: "Noches de open mic en Playa del Carmen",
     lede: "Stand-up gratis cada semana en Iguana Comedy. Ven a ver, o anótate en la puerta y haz cinco minutos tú.",
     seatBody:
-      "La sala es de 80 lugares y los open mics se llenan. La entrada siempre es gratis, pero sin reservación podemos negarte el paso si se llena. Reservar también es gratis y te aparta el lugar.",
+      "La sala es de 80 lugares y los open mics se llenan. La entrada siempre es gratis, pero sin reservación podemos negarte el paso si se llena. Reservar también es gratis.",
     nights: {
       es: { show: "Open mic en español", detail: "Lista 8:00 pm · Show 9:00 pm", tab: "Mar · Español" },
       en: { show: "Open mic en inglés", detail: "Puertas 8:00 pm · Show 9:00 pm", tab: "Mié · Inglés" },
@@ -295,6 +295,7 @@ function nightDetail(event: KintanaPublicEvent | null, fallback: string, locale:
             ) : null}
           </div>
         ) : selected ? (
+          <>
           <EventCheckoutWidget
             eventId={selected.id}
             locale={locale}
@@ -303,6 +304,11 @@ function nightDetail(event: KintanaPublicEvent | null, fallback: string, locale:
             ticketTypes={eventTicketTypeCount(selected)}
             class="!min-h-0 !rounded-none !border-0 !bg-white !px-4 !py-5 sm:!px-6"
           />
+          <p class="border-t-2 border-neutral-950 bg-brand px-4 py-3 text-center text-sm font-semibold leading-snug text-neutral-950 sm:px-6">
+            {showUpLine(selected, locale)}
+            <span class="mt-1 block font-normal">{t(locale, "openMic.cancel")}</span>
+          </p>
+          </>
         ) : (
           <p class="px-8 py-10 text-center text-sm text-neutral-500">{copy.soon}</p>
         )
