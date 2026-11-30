@@ -121,6 +121,16 @@ deliberately set `open_mic_ads_autopilot: false` in `group_vars/all`, deploy, th
 plus 2 minutes) and ends it at the show.
 Found 2026-09-26 with both campaigns paused by hand alongside Privilegio and nothing delivering.
 
+🚨 **Facebook and Instagram only, on every ad set, never automatic placements** (2026-11-30). An ad set steered by
+InitiateCheckout with no `publisher_platforms` drifts into Audience Network, whose in-app and rewarded-video taps
+fire InitiateCheckout cheaply and almost never book. From 22 Nov the open mics put 86% of their spend there (95% on
+the 30th): English spent 3,827 MXN in two weeks for 2 purchases against 36 from about 2,700 MXN on Facebook and
+Instagram, with a 27% CTR as the tell, and weekly seats fell from about 70 to 41 (Spanish) and 28 (English). Zach
+McGovern's show had found the same on 19 Nov. Both live reservation ad sets were switched to
+`publisher_platforms: ['facebook', 'instagram']` in place (targeting stays editable after publishing),
+`targeting()` in both builders sets it, and `meta-openmic-campaigns.py status` flags any unpaused ad set without it.
+Check it with a `publisher_platform` breakdown on the ad set's insights; a CTR above about 5% means look.
+
 🚨 **The Meta app must be in LIVE mode or no ad creative can be made at all.** App `Iguana 2026`
 (`1616667029816710`) is the business's only app, and while it is in Development mode every POST to
 `/adcreatives` returns 400 "se creó con una app que se encuentra en modo de desarrollo", with or without

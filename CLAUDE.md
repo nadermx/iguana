@@ -312,6 +312,8 @@ ad account `act_178760798664478`, pixel `2122037578734069`. Always:
 - **The backend reports the sale, the pixel only the visit**: `crm/meta_capi.py` and `crm/tiktok_events.py` send
   checkout and purchase events from the server. Nothing in that path may cost a booking. TikTok answers 200 with a
   non-zero `code` when it refuses, so check `code`. TikTok ad links must carry `utm_source=tiktok`.
+- 🚨 **Placements are Facebook and Instagram only, on every ad set** (`publisher_platforms`). Automatic placements
+  let Audience Network eat 86% of open mic spend from 22 Nov 2026 for almost no bookings; a CTR far above 5% is the tell.
 - 🚨 **Every PAID show passes `scripts/meta-show-campaign.py --show <key> preflight` before a peso is spent**, and
   optimises on custom conversion `1670646004630204` (paid checkouts), never plain InitiateCheckout.
 - 🚨 **Open mic ads point at `/open-mic/` and the server switches them** (`open_mic_ads --apply`, every 10 minutes):

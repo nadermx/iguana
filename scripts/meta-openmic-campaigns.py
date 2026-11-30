@@ -314,6 +314,13 @@ def targeting(lang, kind):
         'age_min': 18,
         'age_max': 65,
         'targeting_automation': {'advantage_audience': 1},
+        # Facebook and Instagram only. Left on automatic placements, from 22 Nov 2026 Meta moved 86% of the open
+        # mic money (95% on the 30th) into Audience Network, because its in-app and rewarded-video taps produce
+        # InitiateCheckout cheaply: English spent 3,827 MXN there in two weeks for 2 purchases against 36 from
+        # about 2,700 on Facebook and Instagram, and the weekly seats fell from ~70 to 41 and 28. The Zach
+        # McGovern show had found the same on 19 Nov (meta-show-campaign.py). `status` warns if it ever returns.
+        'publisher_platforms': ['facebook', 'instagram'],
+        'device_platforms': ['mobile', 'desktop'],
     }
     if night['locales']:
         spec['locales'] = night['locales']
@@ -612,9 +619,14 @@ def cmd_status(args):
             print(f'{found["name"]:42} {found["effective_status"]:22} '
                   f'spend {float(row.get("spend", 0)):8,.2f}  clicks {int(row.get("clicks", 0)):5}  '
                   f'purchases {purchases}')
-            for adset in pages(f'{found["id"]}/adsets', fields='id,name,effective_status,end_time,daily_budget'):
+            for adset in pages(f'{found["id"]}/adsets',
+                               fields='id,name,effective_status,end_time,daily_budget,targeting{publisher_platforms}'):
                 end = (adset.get('end_time') or '')[:10]
                 flag = '  SCHEDULE ENDED, SPENDS NOTHING' if end and end < today else ''
+                # No publisher_platforms means automatic placements, which includes Audience Network.
+                platforms = (adset.get('targeting') or {}).get('publisher_platforms') or ['automatic']
+                if adset['effective_status'] != 'PAUSED' and not set(platforms) <= {'facebook', 'instagram'}:
+                    flag += f'  PLACEMENTS {"+".join(platforms)}: Audience Network burns the budget, see targeting()'
                 print(f'    {adset["id"]}  {adset["name"][:46]:46} {adset["effective_status"]:12} '
                       f'{int(adset.get("daily_budget") or 0) / 100:6.2f}/day{flag}')
 
