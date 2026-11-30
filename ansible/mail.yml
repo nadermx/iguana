@@ -157,6 +157,18 @@
       stat: {path: "/etc/letsencrypt/live/{{ mail_domain }}/fullchain.pem"}
       register: mail_cert
 
+    - name: Route Microsoft consumer domains through the travel.to relay (Outlook.com blocks this IP, S3150)
+      copy:
+        src: files/postfix_transport_microsoft
+        dest: /etc/postfix/transport_microsoft
+        mode: '0644'
+      register: transport_microsoft
+
+    - name: Build the Microsoft transport map
+      command: postmap /etc/postfix/transport_microsoft
+      when: transport_microsoft.changed
+      notify: restart postfix
+
     - name: Postfix main.cf settings
       command: postconf -e "{{ item }}"
       loop:
@@ -195,6 +207,10 @@
         # every IPv6 address first, and that would hand the single session to IPv4 some of the time.
         - "smtp_balance_inet_protocols = no"
         - "mynetworks = 127.0.0.0/8 [::1]/128"
+        # Outlook.com refuses this IP with 550 5.7.1 S3150 (Microsoft's own block list, not Spamhaus): 70 of about
+        # 95 consumer-Microsoft sends refused in November 2026. Those domains, and only those, go through the
+        # travel.to relay, which Outlook accepts; its IP is in our SPF and ours in its mynetworks.
+        - "transport_maps = hash:/etc/postfix/transport_microsoft"
         - "smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination"
         # The last three before reject_unknown_recipient_domain came from the fleet mail sweep of 2026-10-28
         # (docs/mail.md), applied on the box by hand. Without them here, the next deploy would undo it.

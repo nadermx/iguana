@@ -107,6 +107,28 @@ def clean_email(value):
     return email if len(email) <= 254 else ''
 
 
+# Misspelt mail domains that bookings have actually been made with, and their near neighbours. Mail to them bounces
+# or vanishes, so the booker never gets their seat (measured in November 2026: gmail.con, gmail.vo, hotmai.com,
+# yahoo.con, hitmail.com). The checkout asks rather than corrects, because a rewrite could be wrong.
+EMAIL_DOMAIN_TYPOS = {
+    **dict.fromkeys(('gmail.con', 'gmail.co', 'gmail.cm', 'gmail.om', 'gmail.vo', 'gmail.cpm', 'gmail.xom',
+                     'gmial.com', 'gmai.com', 'gamil.com', 'gnail.com', 'gmaill.com', 'gmal.com', 'gmail.comm'),
+                    'gmail.com'),
+    **dict.fromkeys(('hotmai.com', 'hotmial.com', 'hotmail.con', 'hitmail.com', 'hotmal.com', 'homail.com',
+                     'hotmail.co', 'hotmail.cm', 'hotmil.com', 'hotmaill.com'), 'hotmail.com'),
+    **dict.fromkeys(('yahoo.con', 'yaho.com', 'yahoo.cm', 'yahoo.co', 'yahooo.com', 'yhoo.com'), 'yahoo.com'),
+    **dict.fromkeys(('outlook.con', 'outlok.com', 'outllook.com', 'outlook.co', 'outlook.cm'), 'outlook.com'),
+    **dict.fromkeys(('icloud.con', 'iclod.com', 'icoud.com', 'icloud.co', 'icloud.cm'), 'icloud.com'),
+}
+
+
+def email_typo_fix(email):
+    """The address with its domain corrected when the domain is a known misspelling, else ''."""
+    local, _, domain = (email or '').rpartition('@')
+    fixed = EMAIL_DOMAIN_TYPOS.get(domain)
+    return f'{local}@{fixed}' if local and fixed else ''
+
+
 def upsert_contact(email, source, first_name='', last_name='', phone=''):
     email = email.strip().lower()
     contact, created = Contact.objects.get_or_create(

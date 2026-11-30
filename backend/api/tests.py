@@ -305,6 +305,15 @@ class ProbeHardeningTests(ApiTestCase):
         self.assertFalse(Order.objects.exists())
         self.assertFalse(Contact.objects.exists())
 
+    def test_a_misspelt_mail_domain_is_asked_about_not_booked(self):
+        """November 2026: confirmations to gmail.con, hotmai.com and yahoo.con bounced, so those people never got
+        their seat. The checkout asks; it never rewrites the address itself."""
+        res = self.reserve('ana@gmail.con')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('ana@gmail.com', res.json()['error'])
+        self.assertFalse(Order.objects.exists())
+        self.assertEqual(self.reserve('ana@gmail.com').status_code, 200)
+
     def test_sign_in_refuses_injected_addresses_without_a_500(self):
         for email in ('a@example.com,b@example.com', 'a@example.com%0abcc:b@example.com', 'a@b.co\r\nbcc: c@d.ee',
                       {'equals': 'a@example.com'}):

@@ -216,3 +216,23 @@ Box 38.86.78.36, applied by `~/email/fleetsweep/mailfix.py`, every touched file 
 Why and the fleet numbers: `~/.claude/docs/email-and-stripe.md` "Fleet sweep 2026-10-28".
 
 It was applied on the box by hand, so `ansible/mail.yml` was later brought into line (2026-11-16); before that, the next dev-box deploy would have removed the three restrictions.
+
+
+## Outlook.com: Microsoft consumer mail goes through the travel.to relay (2026-11-30)
+
+Outlook.com (hotmail, outlook, live, msn) refuses 38.86.78.36 with `550 5.7.1 ... part of their network is on our
+block list (S3150)`: Microsoft's own range block, not Spamhaus. Measured over November in the reminder and
+after-show runs alone: about 70 refused against 23 delivered, and none delivered since 12 Nov. Microsoft's consumer
+MX has no IPv6, so the v6 preference that rescues Gmail cannot help here. Fixed the fleet way: those domains, and
+only those, go through `38.248.6.43` (travel.to's Postfix, which Outlook accepts) via
+`transport_maps = hash:/etc/postfix/transport_microsoft` (`ansible/files/postfix_transport_microsoft`, from
+`~/free/ansible/files/postfix_transport_microsoft` plus `outlook.com.mx`). `ip4:38.248.6.43` is in the SPF of
+iguanacomedy.com (Cloudflare) and iguanacomedy.mx (vps.org), verified at the authoritative servers before the map
+was armed, and 38.86.78.36 is in the relay's `mynetworks` (`~/travel.to/ansible/setup_email.yml`, live backup
+`main.cf.bak-add-iguana-20261130`). DKIM still signs here. Delisting the IP itself needs a Microsoft account at
+olcsupport.office.com; the relay makes that optional.
+
+Gmail's `452 4.2.2 out of storage space` deferrals in the same runs are recipients with full inboxes, retried
+hourly and not ours to fix. Typo domains (`gmail.con`, `hotmai.com`, `yahoo.con`, `gmail.vo`, `hitmail.com`) are
+now caught at checkout (`sales.services.email_typo_fix`), which asks "did you mean" instead of booking a seat
+whose confirmation can never arrive.

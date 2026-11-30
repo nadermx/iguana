@@ -26,7 +26,8 @@ from sales.links import order_url
 from sales.reminders import can_release, release
 from sales.models import Membership, MembershipPlan, Order, Ticket
 from sales.services import (DATE_FORMATS, CheckoutError, clean_email, collects_payment, complete_order, create_order,
-                            current_membership, price_cart, reserve_at_door, stripe_client, stripe_enabled)
+                            current_membership, email_typo_fix, price_cart, reserve_at_door, stripe_client,
+                            stripe_enabled)
 
 from .auth import contact_from_fan_token, error, json_body
 from .fan_views import fan_event_json
@@ -198,6 +199,8 @@ def checkout_start(request, event_id):
         email = clean_email(body.get('email'))
         if not name or not email:
             raise CheckoutError('Enter your name and email.')
+        if email_typo_fix(email):
+            raise CheckoutError('Check your email: did you mean {0}?', email_typo_fix(email))
         if contact and contact.email != email.lower():
             contact = None  # member pricing only applies to the signed-in member's own email
         cart = price_cart(event, items, contact, lang)
