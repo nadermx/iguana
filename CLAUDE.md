@@ -378,6 +378,13 @@ Detail and evidence: **`docs/mail.md`**. `iguana-mail` on the server reads the l
 - Marketing mail goes only through `crm.mail.send_marketing` / `send_newsletter` (dry run without `--send`), which
   drops unsubscribed contacts and adds the footer and `List-Unsubscribe`. 🚨 Never `message.send(fail_silently=True)`
   with a connection; put it on `get_connection`.
+- 🚨 **Microsoft blocks our IP (S3150), so Outlook/Hotmail/Live mail leaves through the travel.to relay
+  38.248.6.43** (`transport_maps`, list in `ansible/files/postfix_transport_microsoft`, since 2026-11-30). SPF on
+  both zones includes the relay, and the relay's `mynetworks` allows us (`~/travel.to/ansible/setup_email.yml`);
+  dropping either breaks Outlook delivery again. Delisting needs a Microsoft account a person creates
+  (scripted signup is blocked).
+- Checkout refuses common mail-domain typos (`gmial.com`, `hotmal.com`) and asks "did you mean"
+  (`sales.services.email_typo_fix`).
 - 🚨 **Only no-such-mailbox bounces unsubscribe** (5.1.x). A `5.7.1` is Gmail refusing our IPv4 (Spamhaus PBL).
 - 🚨 Postfix keeps `smtp_mx_session_limit = 1` and `smtp_balance_inet_protocols = no`; check the running master
   after a change, not just `postconf`.
