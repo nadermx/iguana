@@ -29,7 +29,9 @@ pane() { tmux capture-pane -p -J -S -300 -t setuptoken 2>/dev/null || true; }
 # Keep the token a sign-in printed, whenever it shows up on the waiting session's screen.
 harvest() {
   local token
-  token=$(pane | tr -d '\n ' | grep -o 'sk-ant-oat[A-Za-z0-9_-]*' | tail -1 || true)
+  # Matched on the joined screen as it is. Deleting the spaces first glued the next sentence ("Store this
+  # token...") onto the token, which was then refused as invalid (2026-12-02).
+  token=$(pane | grep -o 'sk-ant-oat[A-Za-z0-9_-]*' | tail -1 || true)
   [ -n "$token" ] || return 1
   umask 077
   printf '%s\n' "$token" > "$HOME/.claude-oauth-token.new" && mv "$HOME/.claude-oauth-token.new" "$HOME/.claude-oauth-token"
