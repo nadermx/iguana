@@ -41,6 +41,8 @@ log = logging.getLogger(__name__)
 SESSION_KEY = 'drop_ok'
 MAX_FILES = 20
 PARTS = '.parts'
+GOT = '.got'
+MAX_PART_BYTES = 64 * 1024 ** 3
 UPLOAD_ID = re.compile(r'^[a-f0-9]{32}$')
 # Parts nobody finished (a closed tab) are removed after this long.
 STALE_PARTS_SECONDS = 2 * 86400
@@ -132,34 +134,59 @@ def _clear_stale_parts(folder):
             pass
 
 
+def _received_prefix(path):
+    """How many bytes from the start of a file have arrived, from its `.got` log of the pieces written."""
+    try:
+        with open(path + GOT, encoding='ascii') as fh:
+            pieces = sorted(tuple(map(int, line.split())) for line in fh if line.strip())
+    except (FileNotFoundError, ValueError):
+        return 0
+    have = 0
+    for offset, length in pieces:
+        if offset > have:
+            break
+        have = max(have, offset + length)
+    return have
+
+
 def _chunk(request, lang):
-    """One piece of one file, written at its offset. Answers how many bytes of that file the server now holds."""
+    """One piece of one file, written at its offset. Answers how many bytes from the start the server now holds.
+
+    Pieces may arrive in any order and several at once (the page sends three in parallel, owner 2026-12-02), so
+    the file is never truncated or replaced: each piece is written in place and logged in `<id>.got`, and the
+    log, not the file's size, says what has arrived. nginx buffers the whole request before Django sees it, so
+    a piece logged is a piece complete. A piece sent twice writes the same bytes twice.
+    """
     upload_id = request.POST.get('upload', '')
     piece = request.FILES.get('chunk')
     try:
         offset = int(request.POST.get('offset', ''))
     except ValueError:
         offset = -1
-    if not UPLOAD_ID.match(upload_id) or piece is None or offset < 0:
+    if not UPLOAD_ID.match(upload_id) or piece is None or offset < 0 or offset > MAX_PART_BYTES:
         return JsonResponse({'error': tr(lang, 'The upload did not finish. Check your connection and send it again, or write to hello@iguanacomedy.com.')}, status=400)
     if chat_files.low_on_disk():
         log.critical('drop: refusing a chunk, the disk is nearly full')
         return JsonResponse({'error': tr(lang, 'The server is short of space. Try again later.')}, status=507)
     folder = _parts_dir()
     path = os.path.join(folder, upload_id)
-    have = os.path.getsize(path) if os.path.exists(path) else 0
-    if offset > have:
-        # A piece went missing: tell the page where to carry on from.
-        return JsonResponse({'have': have}, status=409)
     if not os.path.exists(path):
         _clear_stale_parts(folder)
-    with open(path, 'r+b' if os.path.exists(path) else 'wb') as out:
-        out.seek(offset)
-        out.truncate(offset)  # a resent piece replaces whatever half of it arrived before
-        for chunk in piece.chunks():
-            out.write(chunk)
-    os.chmod(path, 0o600)
-    return JsonResponse({'have': os.path.getsize(path)})
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)  # never O_TRUNC: another piece may be landing beside this one
+    try:
+        position = offset
+        for data in piece.chunks():
+            os.pwrite(fd, data, position)
+            position += len(data)
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    got = os.open(path + GOT, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    try:
+        os.write(got, f'{offset} {position - offset}\n'.encode())
+    finally:
+        os.close(got)
+    return JsonResponse({'have': _received_prefix(path)})
 
 
 def _finish(request, lang):
@@ -179,9 +206,14 @@ def _finish(request, lang):
         upload_id = str(entry.get('upload', '')) if isinstance(entry, dict) else ''
         path = os.path.join(settings.DROP_DIR, PARTS, upload_id)
         if (not UPLOAD_ID.match(upload_id) or not os.path.exists(path)
-                or os.path.getsize(path) != entry.get('size')):
+                or os.path.getsize(path) != entry.get('size') or _received_prefix(path) != entry.get('size')):
             return JsonResponse({'error': tr(lang, 'The upload did not finish. Check your connection and send it again, or write to hello@iguanacomedy.com.')}, status=400)
         parts.append((path, str(entry.get('name') or 'file')))
+    for path, _ in parts:
+        try:
+            os.remove(path + GOT)
+        except FileNotFoundError:
+            pass
     if body is None or (not parts and not note):
         return JsonResponse({'error': tr(lang, 'Add a file or write a note.')}, status=400)
     if kind == FOR_THE_SITE:

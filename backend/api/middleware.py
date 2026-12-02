@@ -1,9 +1,12 @@
 import json
+import logging
 
 from django.conf import settings
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 
 from sales.i18n import normalize, tr
+
+logger = logging.getLogger(__name__)
 
 CORS_HEADERS = 'Authorization, X-Customer-Authorization, X-Kintana-Channel, X-Iguana-Locale, Content-Type, Accept'
 
@@ -34,6 +37,25 @@ class TranslateErrorsMiddleware:
                 response.content = json.dumps(data)
                 response['Content-Length'] = str(len(response.content))
         return response
+
+
+class DropQuotedAgentPostsMiddleware:
+    """A bot posts our forms through Tor with its User-Agent wrapped in literal quotes, which no browser sends.
+
+    From 18 Nov 2026 it asked for sign-in emails to strangers (an SMS gateway among them), joined them to the
+    newsletter and filled the contact and /menu/ forms: our mail to people who never asked, which costs sender
+    reputation, and a stranger confused by a sign-in link they did not request. Its API posts get a plain success
+    and do nothing, so it has no error to adapt to.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.method == 'POST' and request.path.startswith('/api/') and request.headers.get('User-Agent', '').startswith('"'):
+            logger.warning('dropped a quoted-User-Agent post to %s', request.path)
+            return JsonResponse({'success': True})
+        return self.get_response(request)
 
 
 class CorsMiddleware:

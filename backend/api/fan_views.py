@@ -94,9 +94,10 @@ def auth_verify(request):
                     login = None
         else:
             return error('Provide the link token, or your email and code')
-        # A just-used link may be verified again briefly: React effects and double-clicks send it twice.
-        replay_ok = login is not None and login.used_at and (now - login.used_at).total_seconds() < 60
-        if login is None or (login.used_at and not replay_ok) or login.expires_at < now:
+        # The emailed LINK works for its whole 30 minutes, however often it is opened. Mail scanners (Microsoft
+        # Safe Links, corporate gateways) open it in a real browser seconds after delivery, and when the first open
+        # spent it, the person's own click a few minutes later was refused (2026-12-02). The code stays single use.
+        if login is None or (code and login.used_at) or login.expires_at < now:
             return error('That sign-in link or code is invalid or has expired.', 401)
         if not login.used_at:
             login.used_at = now

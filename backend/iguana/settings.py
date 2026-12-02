@@ -79,6 +79,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'api.middleware.CorsMiddleware',
     'api.middleware.TranslateErrorsMiddleware',
+    'api.middleware.DropQuotedAgentPostsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',

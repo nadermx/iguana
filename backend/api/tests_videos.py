@@ -31,7 +31,8 @@ class Dirs(TestCase):
 
 
 class ChunkedUploadTests(Dirs):
-    """A file of any size arrives in pieces, a resent piece replaces itself, and a gap is reported, not filled."""
+    """A file of any size arrives in pieces, in any order and several at once; a resent piece writes itself again,
+    and a file with a hole in it is refused at finish."""
 
     def setUp(self):
         super().setUp()
@@ -43,12 +44,9 @@ class ChunkedUploadTests(Dirs):
                                              'chunk': SimpleUploadedFile('blob', data)})
 
     def test_pieces_resend_and_finish_into_the_agent_folder_as_a_video(self):
-        self.assertEqual(self.chunk(0, b'abcd').json(), {'have': 4})
-        self.assertEqual(self.chunk(0, b'abcd').json(), {'have': 4})  # the same piece again, after a timeout
-        gap = self.chunk(9, b'zz')
-        self.assertEqual(gap.status_code, 409)
-        self.assertEqual(gap.json(), {'have': 4})
-        self.assertEqual(self.chunk(4, b'efgh').json(), {'have': 8})
+        self.assertEqual(self.chunk(4, b'efgh').json(), {'have': 0})  # the second piece landed first
+        self.assertEqual(self.chunk(0, b'abcd').json(), {'have': 8})
+        self.assertEqual(self.chunk(0, b'abcd').json(), {'have': 8})  # the same piece again, after a timeout
         done = self.client.post('/upload/', {'action': 'finish', 'kind': 'site', 'note': 'for the home page',
                                              'files': json.dumps([{'upload': self.id, 'name': 'Show night.MOV', 'size': 8}])})
         self.assertEqual(done.status_code, 200)
@@ -60,6 +58,23 @@ class ChunkedUploadTests(Dirs):
         self.assertEqual(os.listdir(os.path.join(self.drop, '.parts')), [])
         video = SiteVideo.objects.get()
         self.assertEqual((video.status, video.title, video.published), (SiteVideo.PENDING, 'Show night', False))
+
+    def test_a_file_with_a_hole_is_refused_at_finish(self):
+        self.chunk(0, b'ab')
+        self.chunk(4, b'ef')  # the file is now six bytes long, but bytes 2 and 3 never came
+        done = self.client.post('/upload/', {'action': 'finish', 'kind': 'site',
+                                             'files': json.dumps([{'upload': self.id, 'name': 'x.mp4', 'size': 6}])})
+        self.assertEqual(done.status_code, 400)
+        self.chunk(2, b'cd')
+        done = self.client.post('/upload/', {'action': 'finish', 'kind': 'site',
+                                             'files': json.dumps([{'upload': self.id, 'name': 'x.mp4', 'size': 6}])})
+        self.assertEqual(done.status_code, 200)
+
+    def test_an_empty_file_still_arrives(self):
+        self.assertEqual(self.chunk(0, b'').json(), {'have': 0})
+        done = self.client.post('/upload/', {'action': 'finish', 'kind': 'csf',
+                                             'files': json.dumps([{'upload': self.id, 'name': 'e.pdf', 'size': 0}])})
+        self.assertEqual(done.status_code, 200)
 
     def test_a_short_file_is_refused_at_finish(self):
         self.chunk(0, b'abc')

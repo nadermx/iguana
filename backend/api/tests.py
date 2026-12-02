@@ -255,13 +255,29 @@ class FanAuthTests(ApiTestCase):
         res = self.api('post', '/api/fan/v1/auth/verify', {'email': 'fan@example.com', 'code': '000000x'})
         self.assertEqual(res.status_code, 401)
 
-    def test_used_token_expires_after_replay_window(self):
+    def test_a_link_a_mail_scanner_opened_first_still_signs_in(self):
         self.api('post', '/api/fan/v1/auth/request', {'email': 'fan@example.com', 'redirectUrl': f'{SITE}/v'})
         login = LoginToken.objects.get(email='fan@example.com')
         self.assertEqual(self.api('post', '/api/fan/v1/auth/verify', {'token': login.token}).status_code, 200)
-        self.assertEqual(self.api('post', '/api/fan/v1/auth/verify', {'token': login.token}).status_code, 200)
         LoginToken.objects.filter(pk=login.pk).update(used_at=timezone.now() - timedelta(minutes=5))
+        self.assertEqual(self.api('post', '/api/fan/v1/auth/verify', {'token': login.token}).status_code, 200)
+        LoginToken.objects.filter(pk=login.pk).update(expires_at=timezone.now() - timedelta(seconds=1))
         self.assertEqual(self.api('post', '/api/fan/v1/auth/verify', {'token': login.token}).status_code, 401)
+
+    def test_a_used_code_does_not_work_twice(self):
+        self.api('post', '/api/fan/v1/auth/request', {'email': 'fan@example.com', 'redirectUrl': f'{SITE}/v'})
+        login = LoginToken.objects.get(email='fan@example.com')
+        body = {'email': 'fan@example.com', 'code': login.code}
+        self.assertEqual(self.api('post', '/api/fan/v1/auth/verify', body).status_code, 200)
+        self.assertEqual(self.api('post', '/api/fan/v1/auth/verify', body).status_code, 401)
+
+    def test_a_quoted_user_agent_sends_no_mail(self):
+        res = self.client.post('/api/fan/v1/auth/request', data={'email': 'fan@example.com', 'redirectUrl': f'{SITE}/v'},
+                               content_type='application/json', HTTP_AUTHORIZATION=f'Bearer {KEY}',
+                               HTTP_USER_AGENT='"Mozilla/5.0 (Macintosh) Chrome/158.0.0.0"')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertFalse(LoginToken.objects.exists())
 
     def test_membership_status_requires_sign_in(self):
         self.assertEqual(self.api('get', '/api/fan/v1/membership/status').status_code, 401)

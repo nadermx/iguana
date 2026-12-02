@@ -87,9 +87,9 @@
 {% block scripts %}
 <script>
 (function () {
-  // Any size (owner, 2026-10-28): each file goes up in 16 MB pieces, and a piece that fails is sent again, so a
-  // phone that loses signal halfway through a 4 GB video carries on rather than starting over. The server
-  // answers each piece with how much of that file it holds, and the page always continues from there.
+  // Any size (owner, 2026-10-28): each file goes up in 16 MB pieces, three at a time, and a piece that fails is
+  // sent again, so a phone that loses signal halfway through a 4 GB video carries on rather than starting over.
+  // The server logs which pieces it holds and refuses to finish a file with a hole in it.
   var form = document.getElementById('upload');
   if (!form || !window.FormData || !window.fetch || !window.Blob || !Blob.prototype.slice || !window.crypto) return;
   var CHUNK = 16 * 1024 * 1024;
@@ -130,37 +130,53 @@
     var kind = form.kind.value, note = form.note.value;
     if (!kind) { form.kind.reportValidity && form.kind.reportValidity(); return; }
     var total = files.reduce(function (n, f) { return n + f.size; }, 0) || 1;
-    var before = 0, sent = [];
+    var sent = [];
     send.disabled = true;
     progress.classList.add('on');
     window.addEventListener('beforeunload', leaving);
     show(0);
     try {
-      for (var i = 0; i < files.length; i++) {
-        var file = files[i], id = uploadId(), have = 0, misses = 0, started = false;
+      // Every piece of every file goes in one queue and PARALLEL of them travel at once (owner, 2026-12-02: "fast").
+      // nginx holds each piece until it has all arrived, so a slow phone never ties up the API; three keeps the
+      // hand-offs from ever taking all of gunicorn's sync workers from the checkout at the same moment.
+      var PARALLEL = 3, queue = [], done = 0, stop = null;
+      files.forEach(function (file) {
+        var id = uploadId();
+        sent.push({ upload: id, name: file.name, size: file.size });
         // At least one piece per file, so an empty file still arrives.
-        while (!started || have < file.size) {
+        for (var at = 0; at === 0 || at < file.size; at += CHUNK) {
+          queue.push({ id: id, file: file, offset: at, end: Math.min(at + CHUNK, file.size) });
+        }
+      });
+      async function piece(p) {
+        for (var misses = 0; ; ) {
+          if (stop) return;
           var res = null;
           try {
-            res = await post({ action: 'chunk', upload: id, offset: have,
-                               chunk: file.slice(have, Math.min(have + CHUNK, file.size)) });
+            res = await post({ action: 'chunk', upload: p.id, offset: p.offset, chunk: p.file.slice(p.offset, p.end) });
           } catch (e) { res = null; }
-          if (res && (res.status === 200 || res.status === 409)) {
-            have = (await res.json()).have; misses = 0; started = true;
-            show(Math.min(99, Math.floor((before + have) / total * 100)));
-          } else if (res && res.status !== 502 && res.status !== 503 && res.status !== 504 && res.status !== 408) {
-            var err = {}; try { err = await res.json(); } catch (e) {}
-            fail(err.error); return;
-          } else {
-            misses += 1;
-            if (misses > 40) { fail(); return; }
-            text.textContent = form.dataset.retrying;
-            await wait(Math.min(30000, 1000 * misses));
+          if (res && res.ok) {
+            done += p.end - p.offset;
+            show(Math.min(99, Math.floor(done / total * 100)));
+            return;
           }
+          if (res && res.status !== 502 && res.status !== 503 && res.status !== 504 && res.status !== 408 && res.status !== 429) {
+            var err = {}; try { err = await res.json(); } catch (e) {}
+            stop = { error: err.error }; return;
+          }
+          misses += 1;
+          if (misses > 40) { stop = {}; return; }
+          text.textContent = form.dataset.retrying;
+          await wait(Math.min(30000, 1000 * misses));
         }
-        before += file.size;
-        sent.push({ upload: id, name: file.name, size: file.size });
       }
+      async function runner() {
+        while (queue.length && !stop) { await piece(queue.shift()); }
+      }
+      var runners = [];
+      for (var r = 0; r < PARALLEL; r++) { runners.push(runner()); }
+      await Promise.all(runners);
+      if (stop) { fail(stop.error); return; }
       show(99, form.dataset.finishing);
       var done = null;
       for (var tries = 0; tries < 10 && !done; tries++) {
