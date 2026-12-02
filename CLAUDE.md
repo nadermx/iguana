@@ -83,7 +83,8 @@ ansible-playbook email_check.yml               # end-to-end mail verification (a
 ```
 
 `README.md` (rewritten 2026-10-23) is the public overview; `backend/README.md` and `docs/` are current, except
-`docs/deploy-cloudflare.md` and `docs/deploy-dokploy.md`, which are earlier hosting kept for reference. Read the matching `docs/` page before working in that area: `deploy-history`, `mail`, `meta-ads`,
+`docs/deploy-cloudflare.md` and `docs/deploy-dokploy.md` (earlier hosting) and `docs/kintana-*.md` (the SaaS-era API
+wishlist and form-endpoint notes, useful only for the contract the backend still mimics), all kept for reference. Read the matching `docs/` page before working in that area: `deploy-history`, `mail`, `meta-ads`,
 `tiktok-ads`, `open-mics`, `pos-and-staff-pages`, `comic-and-drop` (also `/videos/` and the AI clips), `chat-agent`. CLAUDE.md keeps the rules; the pages keep
 the history and evidence behind them.
 
