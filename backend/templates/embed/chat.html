@@ -150,7 +150,9 @@
         '<div class="msg agent">' + agent + '</div>';
     }).join('');
     const running = turns.some((t) => !t.finished);
-    sendBtn.disabled = running;
+    // A message waiting for a sign-in still lets you send: the sign-in code is sent as a message (2026-12-02, the
+    // button was greyed out exactly when the page asked for the code).
+    sendBtn.disabled = turns.some((t) => !t.finished && t.notice !== 'signed_out');
     if (nearBottom) window.scrollTo(0, document.body.scrollHeight);
     clearTimeout(timer);
     if (running) timer = setTimeout(poll, 2000);
