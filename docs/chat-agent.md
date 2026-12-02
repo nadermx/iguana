@@ -52,7 +52,15 @@ message waits as `signed_out`, the worker keeps a `claude setup-token` waiting i
 it, signs in as hello@, presses Authorize and sends the code it shows as a chat message. That message
 (`take_sign_in_code`) is typed into the session (`--auth-code`), the printed token is saved to
 `~/.claude-oauth-token`, the message is stored as `(sign-in code)` and never run, and the waiting messages start.
-A refused code says why in the chat and the waiting message gets a fresh link.
+A refused code says why in the chat. The link is kept unless it is spent (an OAuth error, or no session waiting),
+and a code whose `#state` does not match the waiting session's link is refused at once.
+
+🚨 **Two traps found on 2026-12-02.** `setup-token` exits as soon as it prints the token, which ended the tmux
+session, so the worker made a new one and every good code looked refused; the command is now
+`claude setup-token; sleep 1800`. And the token was read with `tr -d '\n '`, which glued the next sentence
+("Store this token...") onto it and saved an invalid token (401); `harvest` now greps `sk-ant-oat[A-Za-z0-9_-]*`.
+`iguana-agent-run --auth-link --new` replaces the link, so a code from the old one is refused: never run it
+casually.
 
 🚨 **Never mail a sign-in link made ahead of time.** The link belongs to one waiting setup-token session; on
 2026-11-27 Andrew pasted two codes from a link mailed the day before, and the session behind it had already
@@ -97,7 +105,7 @@ Every agent deploy dumps the database to `/var/backups/iguana/predeploy/` (newes
 
 ```bash
 ansible-playbook agent.yml                                    # (re)install the agent side; deploy.yml imports it
-ssh -t iguana@38.86.78.36 sudo -iu claude claude              # sign in: /login, then /exit (one time)
+# sign in: from /chat/ while a message waits (above); by hand, `sudo -iu claude claude setup-token` and save the token
 ansible web --become -m shell -a "supervisorctl status iguana:iguana-chat; tail -20 /var/log/iguana/chat.err.log" </dev/null
 ansible web --become -m shell -a "journalctl -t iguana-agent-deploy -n 50 --no-pager" </dev/null
 ```

@@ -32,3 +32,19 @@ the only trace is an `_astro` 404 in nginx, which reads as crawler noise (13 on 
 Facebook's crawler). `location ^~ /_astro/` now `try_files $uri @last_build` into `dist.old`, the previous
 build the deploy already keeps for rollback. Verify by putting a file in `dist.old/client/_astro/` only: it
 serves 200, and a nonsense hash still 404s.
+
+🚨 **The media folder once became a dangling symlink on the server.** On 2026-09-17 that slipped past the old
+`--exclude=backend/media/` (a trailing slash matches directories only), rsync `--delete` replaced the server's media
+folder with a dangling symlink, and every event image returned 404 for about 4 minutes until it was restored from
+the local copy. The exclude is now anchored and type-agnostic (`/backend/media`), and deploy.yml asserts both the
+server path and `media_src` are real directories before syncing.
+
+**SQLite hides Postgres lock errors.** SQLite IGNORES select_for_update, so a lock that Postgres
+refuses outright passes every local test. `select_for_update()` beside `select_related()` across a NULLABLE
+FK is a LEFT OUTER JOIN, and Postgres answers "FOR UPDATE cannot be applied to the nullable side of an outer
+join". It 500'd the door scanner on the first real scan with 12 green tests behind it. Use
+`select_for_update(of=('self',))` when the query select_relates anything nullable.
+
+**A frozen site is usually the disk.** If the site hangs with load climbing, 100% iowait and
+processes in `D` state, the app is not the cause: check `ceph health` (2026-10-09, 21:05 to 21:30 UTC, one full
+OSD froze every VPS.org guest; see `~/admin.vps.org/CLAUDE.md`). It recovers by itself once Ceph does.

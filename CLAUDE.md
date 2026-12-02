@@ -12,12 +12,9 @@ history is not a place you can quietly delete from. Work happens on branch `back
 `git push origin backend-django:main` to keep them identical.
 `gh`'s active account is not `nadermx`, so repo settings answer 404 unless run as
 `GH_TOKEN=$(gh auth token -u nadermx) gh api ...`.
-🚨 **No customer data, ever, including in a comment or a commit message.** A docstring naming the one
-subscriber address that had bounced twice was caught on the way out on 2026-09-25 and scrubbed with
-`git filter-branch` while the commits were still local. The already-published history was audited at the same
-time and is clean: the only addresses in it are a public mail-test service, placeholders, and the phishing
-domain. Cite a measurement without the identifier (`one address on the list`, `a Gmail recipient`), and grep
-the outgoing diff AND the commit messages for `@` before pushing.
+🚨 **No customer data, ever, including in a comment or a commit message.** Cite a measurement without the
+identifier (`one address on the list`, `a Gmail recipient`), and grep the outgoing diff AND the commit messages
+for `@` before pushing (the 2026-09-25 near miss and the history audit: `docs/security.md`).
 
 ## Commands
 
@@ -52,11 +49,8 @@ npm run start:node               # run that build
 npx astro check                  # type check (pre-existing errors on Locals.brandOverrides in middleware.ts)
 
 # Backend (Django 6, SQLite locally via config.py, Postgres in production)
-# 🚨 That difference hides a whole class of bug: SQLite IGNORES select_for_update, so a lock that Postgres
-# refuses outright passes every local test. `select_for_update()` beside `select_related()` across a NULLABLE
-# FK is a LEFT OUTER JOIN, and Postgres answers "FOR UPDATE cannot be applied to the nullable side of an outer
-# join". It 500'd the door scanner on the first real scan with 12 green tests behind it. Use
-# `select_for_update(of=('self',))` when the query select_relates anything nullable.
+# 🚨 SQLite IGNORES select_for_update, so a lock Postgres refuses passes every local test. Use
+# `select_for_update(of=('self',))` whenever the query select_relates a NULLABLE FK (docs/deploy-history.md).
 cd backend
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp config_example.py config.py   # DEBUG=True, SITE_URLS, PUBLIC_API_KEYS, EMAIL_BACKEND console for local
@@ -85,7 +79,7 @@ ansible-playbook email_check.yml               # end-to-end mail verification (a
 `README.md` (rewritten 2026-10-23) is the public overview; `backend/README.md` and `docs/` are current, except
 `docs/deploy-cloudflare.md` and `docs/deploy-dokploy.md` (earlier hosting) and `docs/kintana-*.md` (the SaaS-era API
 wishlist and form-endpoint notes, useful only for the contract the backend still mimics), all kept for reference. Read the matching `docs/` page before working in that area: `deploy-history`, `mail`, `meta-ads`,
-`tiktok-ads`, `open-mics`, `pos-and-staff-pages`, `comic-and-drop` (also `/videos/` and the AI clips), `chat-agent`. CLAUDE.md keeps the rules; the pages keep
+`tiktok-ads`, `open-mics`, `pos-and-staff-pages`, `comic-and-drop` (also `/videos/` and the AI clips), `chat-agent`, `checkout`, `security`. CLAUDE.md keeps the rules; the pages keep
 the history and evidence behind them.
 
 Local pairing: backend on `127.0.0.1:8000`, site on `127.0.0.1:4321` with `.env` / `.dev.vars` setting
@@ -130,26 +124,15 @@ Auth: the site's key arrives as `Authorization: Bearer` (checked by `api_view` i
 `X-Customer-Authorization: Bearer <signed token>` issued by `auth/verify`. Browser calls rely on
 `api/middleware.py` CORS for `SITE_URLS`.
 
-🚨 **An outside probe worked through checkout and sign-in on 2026-10-23** (one IP, `maxxspace.com` throwaway
-inboxes, `pt<run>` addresses, names like `MassAssign`/`XSS`; the same IP hit best.free and youtgo that night). It
-was NOT us. It held 39 free open mic seats and stored a dict as an email; nothing was taken over. Since then every
-email in passes `sales.services.clean_email`, and sign-in emails (10/IP/hour), code guesses (10 across an address's
-live codes) and free bookings (4 per IP per night, 12 per day) are capped (`api.tests.ProbeHardeningTests`). The IP
-is denied in ufw. If `pentest`/`pt…@` bookings appear again, they are not a test of ours.
-🚨 **A bot posting through Tor with its User-Agent wrapped in literal quotes** (from 18 Nov 2026) sent our sign-in
-and newsletter mail to strangers and filled the contact and /menu/ forms. `api.middleware.DropQuotedAgentPostsMiddleware`
-answers its API posts with a plain success and does nothing. A sign-in LINK works for its whole 30 minutes however
-often it is opened, because mail scanners open it seconds after delivery; the code stays single use.
+🚨 **Strangers probe sign-in and checkout, and none of it is a test of ours** (`docs/security.md`). Every email
+passes `sales.services.clean_email`; sign-in mails, code guesses and free bookings are capped
+(`api.tests.ProbeHardeningTests`). API posts whose User-Agent is wrapped in literal quotes (a Tor bot) get a fake
+success from `api.middleware.DropQuotedAgentPostsMiddleware`. A sign-in LINK works for its whole 30 minutes,
+because mail scanners open it first; the code stays single use.
 
-🚨 **There is no membership, and nothing may offer member pricing** (owner, 2026-09-24: "we don't have member
-price bullshit anymore"). The plan is inactive, the one membership row ever created is cancelled and belonged
-to a departed colleague, and `0009_alter_event_members_eligible` turned `members_eligible` off on all 51
-events and defaulted it off for new ones. The admin no longer shows the checkbox, because a tick that promises
-member pricing is a promise the checkout cannot keep, and the checkout's "Member pricing applied" note is
-gone. The price path itself stays: removing it is surgery on the checkout for no gain while nobody holds a
-membership, so `api.tests.CheckoutTests` still exercises it by opting a fixture in explicitly.
-`api.tests.NoMembershipTests` pins the rest. What remains live is an `isMember: false` in the bootstrap and a
-code comment; neither is visible to anyone.
+🚨 **There is no membership, and nothing may offer member pricing** (owner, 2026-09-24). `members_eligible` is
+off on every event and hidden in the admin. The price path stays, exercised by `api.tests.CheckoutTests` opting a
+fixture in; `api.tests.NoMembershipTests` pins the rest (`docs/checkout.md`).
 
 Checkout flow: `EventCheckoutWidget.astro` renders `data-kintana-widget="event:<id>"`; `k.js` injects the iframe,
 posts the fan token in, and follows `kintana-embed-checkout-success` to the order page. Prices are always
@@ -200,9 +183,8 @@ not in ansible). Remove it with `userdel -r andrew` if he leaves.
 The app is `/home/www/iguana`; the server's venv is **`backend/venv`**, not `.venv` as locally. A one-off query:
 copy a script up and `ansible all --become --become-user iguana -m shell -a "cd /home/www/iguana/backend &&
 venv/bin/python manage.py shell < /tmp/q_<something unique>.py" </dev/null` (without `</dev/null` ansible can abort on a
-non-blocking stdin). Give the file a unique name and delete it after: a stale `/tmp/q.py` owned by another user
-already sits on the box, so copying over it fails with "Operation not permitted" and the shell then runs the
-OLD script. Copy it with `--become` and delete it the same way: as `iguana` the `rm` fails on the root-owned copy.
+non-blocking stdin). Give the file a unique name, and copy and delete it with `--become`: a root-owned stale
+`/tmp/q.py` already sits on the box, so a reused name silently runs the OLD script.
 nginx fronts supervisor programs `iguana:iguana-web` (Node, :3000) and `iguana:iguana-api` (gunicorn, :8001);
 Postgres `iguana`. `iguanacomedy.com` is canonical (DNS on Cloudflare, records must stay DNS-only: proxied records
 pointing at Cloudflare IPs caused the old Error 1000); `iguanacomedy.mx` 301s to it; API at
@@ -210,17 +192,13 @@ pointing at Cloudflare IPs caused the old Error 1000); `iguanacomedy.mx` 301s to
 
 - `ansible/files/nginx.conf.j2` renders TLS blocks only for certificates that exist (`cert_sets`), so redeploys
   never strip HTTPS. nginx is 1.24: use `listen 443 ssl http2`, not `http2 on`.
-- 🚨 **The VM's disk is VPS.org's shared Ceph cluster.** If the site hangs with load climbing, 100% iowait and
-  processes in `D` state, the app is not the cause: check `ceph health` (2026-10-09, 21:05 to 21:30 UTC, one full
-  OSD froze every VPS.org guest; see `~/admin.vps.org/CLAUDE.md`). It recovers by itself once Ceph does.
+- 🚨 **The VM's disk is VPS.org's shared Ceph cluster.** Load climbing with 100% iowait and `D`-state processes
+  is Ceph, not the app: check `ceph health` (`~/admin.vps.org/CLAUDE.md`). It recovers by itself.
 - Code is rsynced from the local checkout (not git-pulled). `backend/media/` syncs add-only so server uploads survive.
   To deploy exactly a commit while the working tree has other changes, deploy from a clean worktree:
   `git worktree add --detach /tmp/x HEAD && ansible-playbook deploy.yml -e repo_root=/tmp/x -e media_src=$PWD/../backend/media`.
-  🚨 Never make `backend/media` a symlink in the source tree. On 2026-09-17 that slipped past the old
-  `--exclude=backend/media/` (a trailing slash matches directories only), rsync `--delete` replaced the server's media
-  folder with a dangling symlink, and every event image returned 404 for about 4 minutes until it was restored from
-  the local copy. The exclude is now anchored and type-agnostic (`/backend/media`), and deploy.yml asserts both the
-  server path and `media_src` are real directories before syncing.
+  🚨 Never make `backend/media` a symlink in the source tree: rsync `--delete` once swapped the server's media
+  for a dangling link (`docs/deploy-history.md`). deploy.yml asserts both sides are real directories.
 - **Backups.** `/usr/local/sbin/iguana-db-backup` (from `ansible/files/iguana-db-backup.sh`, `/etc/cron.d/iguana-backup`,
   07:20 UTC nightly) dumps Postgres to `/var/backups/iguana/daily/`, **restores it into a scratch database and
   checks nine key tables' row counts before pruning anything**, copies Sunday's dump to `weekly/` and tars
@@ -247,11 +225,8 @@ pointing at Cloudflare IPs caused the old Error 1000); `iguanacomedy.mx` 301s to
   renames; `/_astro/` falls back to `dist.old` so a page open across a deploy still hydrates.
 
 **The checkout's reserved height is MEASURED, so re-measure it whenever the form changes** (Stripe settings, a
-field, the wallet row). `EventCheckoutWidget.astro` holds the with-wallet height per breakpoint; it was left at
-the Link-era 1230px for two weeks and held 450px of empty box before snapping shut. `k.js` keeps the reserve
-exactly until the checkout reports settled (card form AND wallet row drawn, 4s/10s fallbacks), never on a
-momentary overshoot. The event hero's photo layer is pinned to its first painted height, because it is cropped
-to cover the section the checkout sits in and every height change re-cropped it into a visible zoom.
+field, the wallet row). `EventCheckoutWidget.astro` holds it per breakpoint and `k.js` keeps it until the
+checkout reports settled; the event hero's photo is pinned to its first painted height (`docs/checkout.md`).
 
 ### Everything is bilingual, always
 
@@ -437,13 +412,10 @@ optional there (`settings.OPTIONAL_EMAIL_FORMS`) and the alert goes to Andrew an
 - **It heals its own failures** (`assistant/runner.py::recover`): a glitch or a mid-turn restart is retried up to
   3 times with the error in the prompt; a signed-out account waits, mails `CHAT_ALERT_EMAILS` once and runs when
   `iguana-agent-run --auth-status` says signed in; a usage limit waits for the reset.
-- 🚨 **Signing it back in happens inside `/chat/`**: the waiting message shows a "Sign in to Claude" link to a
-  `claude setup-token` the worker keeps open (`--auth-link`), and the code pasted back as a message saves a 1-year
-  token to `/home/claude/.claude-oauth-token`. Never mail a link made ahead of time: it belongs to one tmux session
-  that ends, and a code from it is refused (2026-11-27).
-  🚨 Never run `iguana-agent-run --auth-link --new` casually: it replaces the link, and a code from the old one
-  is refused. `setup-token` exits once it prints the token, so its tmux command ends in a `sleep` to keep the
-  screen readable; without it every good code looked refused (2026-12-02).
+- 🚨 **Signing it back in happens inside `/chat/`** (`docs/chat-agent.md`): the waiting message links to a
+  `claude setup-token` the worker keeps open (`--auth-link`), and the code pasted back saves a 1-year token to
+  `/home/claude/.claude-oauth-token`. A code from any link but the live one is refused, so never mail a link
+  ahead of time and never run `iguana-agent-run --auth-link --new` casually.
 - Infrastructure is still ansible's alone. If the agent changed something live with sudo, its deploy email
   says so; land the matching `ansible/` change before the next `deploy.yml` undoes it.
 
