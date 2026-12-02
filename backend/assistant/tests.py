@@ -241,6 +241,16 @@ class RunnerTests(TestCase):
         self.assertEqual(asked, [True])
         self.assertEqual(Turn.objects.get(pk=waiting.pk).sign_in_url, 'https://claude.com/new')
 
+    def test_a_code_from_an_older_link_keeps_the_link_on_the_page(self):
+        Turn.objects.create(conversation=self.conversation, prompt='add a show', notice='signed_out',
+                            sign_in_url='https://claude.com/current')
+        Turn.objects.create(conversation=self.conversation, notice='signed_out',
+                            prompt='abcdefghijklmnopqrstuvwxyz0123#OLDSTATEabcdefghij')
+        asked = []
+        take_sign_in_code(submit=lambda c: (False, 'that code came from an older sign-in link'),
+                          link=lambda new=False: asked.append(new) or 'https://claude.com/current')
+        self.assertEqual(asked, [False])
+
     def test_the_chat_shows_the_sign_in_link_on_a_waiting_message(self):
         owner = User.objects.create_superuser('o2', 'o2@iguanacomedy.com', 'pw')
         self.client.force_login(owner)

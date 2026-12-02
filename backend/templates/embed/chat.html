@@ -134,7 +134,8 @@
         agent += '<div class="state">' + esc(note) + '</div>';
         if (t.notice === 'signed_out') {
           agent += t.sign_in_url
-            ? '<p><a class="signin" href="' + esc(t.sign_in_url) + '" target="_blank" rel="noopener noreferrer">' + esc(S.sign_in) + '</a></p>'
+            ? '<p><a class="signin" href="' + esc(t.sign_in_url) + '" target="_blank" rel="noopener noreferrer">' + esc(S.sign_in) + '</a></p>' +
+              '<div class="state"><strong>' + esc(S.sign_in_then) + '</strong></div>'
             : '<div class="state">' + esc(S.sign_in_wait) + '</div>';
         }
         if (t.error) agent += '<div class="err">' + esc(S.last_error.replace('{0}', t.error)) + '</div>';
@@ -166,6 +167,13 @@
   }
 
   log.addEventListener('click', async (e) => {
+    // Opening the sign-in link: the code Claude shows next goes in the message box, so say so there.
+    if (e.target.classList && e.target.classList.contains('signin')) {
+      const box = document.getElementById('prompt');
+      box.placeholder = S.paste_code;
+      box.value = '';
+      return;
+    }
     const id = e.target.getAttribute && e.target.getAttribute('data-stop');
     if (!id) return;
     e.target.disabled = true;

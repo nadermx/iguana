@@ -91,6 +91,8 @@ def chat(request):
         'notice_retry': 'That attempt hit an error, so the agent is trying again by itself (retry {0} of {1}). It will check what was already done and fix the cause if it can.',
         'notice_signed_out': "The club's Claude account is signed out on the server, so the agent cannot work. To sign it back in: open the link below, sign in to Claude as hello@iguanacomedy.com and press Authorize. Claude then shows a code: copy it and send it here as a message, straight away, because it expires after a few minutes. This message then runs by itself.",
         'sign_in': 'Sign in to Claude',
+        'sign_in_then': 'After you press Authorize, Claude shows a code. Copy it, come back to this page, paste it in the message box below and press Send.',
+        'paste_code': 'Paste the code Claude showed you here, then press Send',
         'sign_in_wait': 'Preparing a sign-in link, it appears here within a minute…',
         'notice_limit': "The club's Claude plan has reached its usage limit. This message runs by itself when the limit resets, around {0}.",
     }.items()}

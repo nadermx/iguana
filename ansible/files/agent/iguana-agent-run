@@ -67,6 +67,16 @@ if [ "$session" = "--auth-code" ]; then
   code=$(tr -d '[:space:]' | head -c 400)
   [[ $code =~ ^[A-Za-z0-9_#.-]{20,}$ ]] || { echo '{"ok": false, "why": "not a code"}'; exit 1; }
   tmux has-session -t setuptoken 2>/dev/null || { echo '{"ok": false, "why": "no sign-in was waiting"}'; exit 1; }
+  # The code Claude shows is `<code>#<state>`, and the state names the link it came from. A code from an older
+  # link (the page showed a link that was later replaced) is ignored by setup-token without a word, which once
+  # cost a long wait and then "no token" (2026-12-02); say so at once instead.
+  if [[ $code == *#* ]]; then
+    waiting=$(pane | grep -o 'state=[A-Za-z0-9_-]*' | tail -1 | cut -d= -f2)
+    if [ -n "$waiting" ] && [ "${code##*#}" != "$waiting" ]; then
+      echo '{"ok": false, "why": "that code came from an older sign-in link"}'
+      exit 1
+    fi
+  fi
   tmux send-keys -t setuptoken -l "$code"
   tmux send-keys -t setuptoken Enter
   for _ in $(seq 40); do

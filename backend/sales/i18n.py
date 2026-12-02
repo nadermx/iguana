@@ -620,6 +620,8 @@ ES = {
     "The club's Claude account is signed out on the server, so the agent cannot work. To sign it back in: open the link below, sign in to Claude as hello@iguanacomedy.com and press Authorize. Claude then shows a code: copy it and send it here as a message, straight away, because it expires after a few minutes. This message then runs by itself.":
         'La cuenta de Claude del club tiene la sesión cerrada en el servidor, así que el agente no puede trabajar. Para volver a iniciarla: abre el enlace de abajo, entra en Claude con hello@iguanacomedy.com y pulsa Authorize. Claude te mostrará un código: cópialo y envíalo aquí como mensaje enseguida, porque caduca en pocos minutos. Después este mensaje se ejecutará solo.',
     'Sign in to Claude': 'Iniciar sesión en Claude',
+    'After you press Authorize, Claude shows a code. Copy it, come back to this page, paste it in the message box below and press Send.': 'Cuando pulses Authorize, Claude muestra un código. Cópialo, vuelve a esta página, pégalo en el cuadro de mensaje de abajo y pulsa Enviar.',
+    'Paste the code Claude showed you here, then press Send': 'Pega aquí el código que te mostró Claude y pulsa Enviar',
     'Preparing a sign-in link, it appears here within a minute…': 'Preparando un enlace para iniciar sesión, aparecerá aquí en un minuto…',
     'That attempt hit an error, so the agent is trying again by itself (retry {0} of {1}). It will check what was already done and fix the cause if it can.':
         'Ese intento tuvo un error, así que el agente vuelve a intentarlo por su cuenta (reintento {0} de {1}). Revisará lo que ya quedó hecho y corregirá la causa si puede.',

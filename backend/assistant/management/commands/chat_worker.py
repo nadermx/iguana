@@ -106,7 +106,9 @@ def take_sign_in_code(submit=submit_sign_in_code, link=sign_in_link, now=None):
         Turn.objects.filter(pk=turn.pk).update(status=Turn.DONE if ok else Turn.FAILED, notice='', reply=reply,
                                                error='', sign_in_url='', prompt='(sign-in code)', finished_at=now)
         if not ok:
-            refresh_sign_in_link(link=link, new=True)
+            # A fresh link only when this one is spent (refused by the sign-in) or gone. After an old link's code
+            # or a slow token the link on the page still works, and replacing it would make the next code stale too.
+            refresh_sign_in_link(link=link, new=any(w in (why or '') for w in ('OAuth error', 'no sign-in was waiting')))
         return ok
     return False
 
