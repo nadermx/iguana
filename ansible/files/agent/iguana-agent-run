@@ -53,7 +53,10 @@ if [ "$session" = "--auth-link" ]; then
     tmux kill-session -t setuptoken 2>/dev/null || true
   fi
   if ! tmux has-session -t setuptoken 2>/dev/null; then
-    tmux new-session -d -s setuptoken -x 400 -y 50 'claude setup-token'
+    # `setup-token` prints the token and EXITS, and a tmux session ends with its command: the screen holding
+    # the token vanished before anyone read it, and the next check opened a new sign-in, so every good code
+    # looked refused (2026-12-02). The sleep keeps the screen until harvest() reads it and ends the session.
+    tmux new-session -d -s setuptoken -x 400 -y 50 'claude setup-token; sleep 1800'
   fi
   for _ in $(seq 15); do
     url=$(pane | grep -o 'https://[^[:space:]]*oauth/authorize[^[:space:]]*' | tail -1 || true)
