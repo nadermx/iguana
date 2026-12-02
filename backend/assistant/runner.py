@@ -103,7 +103,9 @@ def submit_sign_in_code(code, command=None):
     Returns (ok, why)."""
     command = (command or agent_command()) + ['--auth-code']
     try:
-        done = subprocess.run(command, input=code.strip(), capture_output=True, text=True, timeout=90)
+        done = subprocess.run(command, input=code.strip(), capture_output=True, text=True, timeout=120)
+        if done.stderr.strip():
+            log.warning('chat: sign-in screen after the code:\n%s', done.stderr.strip()[-2000:])
         answer = json.loads(done.stdout or '{}')
         return bool(answer.get('ok')), str(answer.get('why') or '')
     except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError) as exc:

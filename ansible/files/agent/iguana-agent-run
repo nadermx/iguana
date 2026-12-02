@@ -25,7 +25,22 @@ fi
 
 # `--auth-status`: whether Claude Code is signed in, as JSON ({"loggedIn": ...}). The chat worker asks every
 # minute while turns wait for a sign-in, so it can run them the moment someone signs the account back in.
+pane() { tmux capture-pane -p -J -S -300 -t setuptoken 2>/dev/null || true; }
+# Keep the token a sign-in printed, whenever it shows up on the waiting session's screen.
+harvest() {
+  local token
+  token=$(pane | tr -d '\n ' | grep -o 'sk-ant-oat[A-Za-z0-9_-]*' | tail -1 || true)
+  [ -n "$token" ] || return 1
+  umask 077
+  printf '%s\n' "$token" > "$HOME/.claude-oauth-token.new" && mv "$HOME/.claude-oauth-token.new" "$HOME/.claude-oauth-token"
+  tmux kill-session -t setuptoken 2>/dev/null || true
+}
 if [ "$session" = "--auth-status" ]; then
+  # A code accepted after --auth-code gave up waiting still lands here: the worker asks every minute.
+  if [ ! -s "$HOME/.claude-oauth-token" ] && harvest; then
+    CLAUDE_CODE_OAUTH_TOKEN=$(tr -d '[:space:]' < "$HOME/.claude-oauth-token")
+    export CLAUDE_CODE_OAUTH_TOKEN
+  fi
   exec timeout 50 claude auth status
 fi
 # Signing back in from /chat/ (assistant/runner.py). `claude setup-token` waits in tmux session `setuptoken`
@@ -33,7 +48,6 @@ fi
 # 1-year token it prints is saved to ~/.claude-oauth-token (600), which this script and iguana-clip-ai use.
 #   --auth-link [--new]   print {"url": ...} for the waiting session, starting one (--new: a fresh one)
 #   --auth-code           code on stdin; print {"ok": true} or {"ok": false, "why": ...}
-pane() { tmux capture-pane -p -J -S -300 -t setuptoken 2>/dev/null || true; }
 if [ "$session" = "--auth-link" ]; then
   if [ "${2:-}" = "--new" ] || pane | grep -q 'OAuth error'; then
     tmux kill-session -t setuptoken 2>/dev/null || true
@@ -55,13 +69,9 @@ if [ "$session" = "--auth-code" ]; then
   tmux has-session -t setuptoken 2>/dev/null || { echo '{"ok": false, "why": "no sign-in was waiting"}'; exit 1; }
   tmux send-keys -t setuptoken -l "$code"
   tmux send-keys -t setuptoken Enter
-  for _ in $(seq 30); do
+  for _ in $(seq 40); do
     sleep 2
-    token=$(pane | grep -o 'sk-ant-oat[A-Za-z0-9_-]*' | tail -1 || true)
-    if [ -n "$token" ]; then
-      umask 077
-      printf '%s\n' "$token" > "$HOME/.claude-oauth-token.new" && mv "$HOME/.claude-oauth-token.new" "$HOME/.claude-oauth-token"
-      tmux kill-session -t setuptoken
+    if harvest; then
       echo '{"ok": true}'
       exit 0
     fi
@@ -72,8 +82,11 @@ if [ "$session" = "--auth-code" ]; then
       exit 1
     fi
   done
-  tmux kill-session -t setuptoken 2>/dev/null || true
-  echo '{"ok": false, "why": "no token after 60 seconds"}'
+  # The session is kept: a token it prints later is picked up by --auth-status. What the screen said goes to the
+  # log (tokens masked) so the next miss can be read instead of guessed (2026-12-02: a pasted code was refused
+  # this way and the screen was gone).
+  pane | grep -v '^[[:space:]]*$' | tail -8 | sed -E 's/sk-ant-[A-Za-z0-9_-]+/sk-ant-***/g' >&2
+  echo '{"ok": false, "why": "no token after 80 seconds"}'
   exit 1
 fi
 [[ $session =~ ^[0-9a-f-]{36}$ ]] || { echo "bad session id" >&2; exit 2; }
