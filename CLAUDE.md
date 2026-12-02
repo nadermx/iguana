@@ -135,6 +135,10 @@ was NOT us. It held 39 free open mic seats and stored a dict as an email; nothin
 email in passes `sales.services.clean_email`, and sign-in emails (10/IP/hour), code guesses (10 across an address's
 live codes) and free bookings (4 per IP per night, 12 per day) are capped (`api.tests.ProbeHardeningTests`). The IP
 is denied in ufw. If `pentest`/`pt…@` bookings appear again, they are not a test of ours.
+🚨 **A bot posting through Tor with its User-Agent wrapped in literal quotes** (from 18 Nov 2026) sent our sign-in
+and newsletter mail to strangers and filled the contact and /menu/ forms. `api.middleware.DropQuotedAgentPostsMiddleware`
+answers its API posts with a plain success and does nothing. A sign-in LINK works for its whole 30 minutes however
+often it is opened, because mail scanners open it seconds after delivery; the code stays single use.
 
 🚨 **There is no membership, and nothing may offer member pricing** (owner, 2026-09-24: "we don't have member
 price bullshit anymore"). The plan is inactive, the one membership row ever created is cancelled and belonged
@@ -404,8 +408,9 @@ optional there (`settings.OPTIONAL_EMAIL_FORMS`) and the alert goes to Andrew an
   `/var/lib/iguana/drop`. Never copy any of it into the repo; read it into `~/.credentials/iguanacomedy-business/`
   and delete it from the server once used. `/upload/` is the same view (the address given to the owner). Its
   "For the site" heading is the exception: those photos and videos go to `/var/lib/iguana/chat-files/upload/` for
-  the `/chat/` agent, not beside the IDs (`assistant/files.py`). Any size: the page sends 16 MB pieces
-  (`action=chunk`/`finish`), so nginx's 1700m only limits the no-JavaScript form post.
+  the `/chat/` agent, not beside the IDs (`assistant/files.py`). Any size (multi-GB is normal): the page sends
+  16 MB pieces, three at a time and in any order (`action=chunk`/`finish`); each piece is logged in
+  `.parts/<id>.got` and finish refuses a file with a hole, so nginx's 1700m only limits the no-JavaScript form post.
 - `/videos/` (`api/videos_views.py`, superusers): every video sent "For the site" is a `catalog.SiteVideo`. The
   `process_videos` cron (every minute, one `flock`, nice 19) makes an H.264 web copy in
   `/var/lib/iguana/site-videos` (served at `/site-videos/`, kept out of `backend/media` so the weekly media
