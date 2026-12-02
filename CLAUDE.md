@@ -440,6 +440,9 @@ optional there (`settings.OPTIONAL_EMAIL_FORMS`) and the alert goes to Andrew an
   `claude setup-token` the worker keeps open (`--auth-link`), and the code pasted back as a message saves a 1-year
   token to `/home/claude/.claude-oauth-token`. Never mail a link made ahead of time: it belongs to one tmux session
   that ends, and a code from it is refused (2026-11-27).
+  🚨 Never run `iguana-agent-run --auth-link --new` casually: it replaces the link, and a code from the old one
+  is refused. `setup-token` exits once it prints the token, so its tmux command ends in a `sleep` to keep the
+  screen readable; without it every good code looked refused (2026-12-02).
 - Infrastructure is still ansible's alone. If the agent changed something live with sudo, its deploy email
   says so; land the matching `ansible/` change before the next `deploy.yml` undoes it.
 
