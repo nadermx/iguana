@@ -278,6 +278,37 @@ SHOWS['cornfields'] = {
 }
 
 
+SHOWS['guero'] = {
+    'slug': 'el-guero-cocom-posada-maya',
+    'name': 'El Güero Cocom',
+    'link': f'{openmic.SITE}/es/eventos/el-guero-cocom-posada-maya/',
+    # Saturday 12 December, doors 8, show 9. The owner asked for the ads to stop at 7pm.
+    'ends': dt.datetime(2026, 12, 12, 19, 0, tzinfo=CANCUN),
+    # "Based on the Manu Rejón campaign" (owner, 2026-12-05): Manu's 3,000 MXN cap, his targeting and interests.
+    # 80 seats at 300 MXN, about 7.6 days of run.
+    'lifetime_budget': 300000,            # centavos: 3,000.00 MXN
+    'geo': SHOWS['privilegio']['geo'],
+    'interests': SHOWS['manu']['interests'],
+    'placements': SHOWS['zach']['placements'],
+    # The owner's two cuts (25s and 22s), each with "¡STAND UP EN PLAYA DEL CARMEN!", "GÜERO COCOM", "SABADO 12 DE
+    # DICIEMBRE", "IGUANA COMEDY CLUB", "CALLE 6 NORTE AV 20" and "CLICK AQUI PARA TUS ENTRADAS". Clips only, as
+    # the owner asked; no flyer ad.
+    'videos': ['guero-1-9x16.mp4', 'guero-2-9x16.mp4'],
+    'image': None,
+    'story_image': None,
+    'copy': {
+        'message': ('El Güero Cocom en Playa, sábado 12 de diciembre: boletos $300, cómpralos aquí en un minuto.\n\n'
+                    'Su Posada Maya: una noche navideña de stand-up en Iguana Comedy, en el centro de Playa del '
+                    'Carmen. Una sola función y el cupo es limitado.'),
+        'title': 'El Güero Cocom · boletos $300',
+        'description': 'Sábado 12 dic · 9:00 pm · Iguana Comedy',
+    },
+    # Checked by eye 2026-12-05 in both clips: "SABADO 12 DE DICIEMBRE", the club and address, no phone, no price
+    # on screen (the copy carries it).
+    'flyer': {'date': '12 de diciembre', 'price': '$300 (in the copy; none on screen)'},
+}
+
+
 def _chosen_show(argv):
     """`--show <key>` from the command line, taken before argparse because the names below depend on it."""
     if '--show' in argv and argv.index('--show') + 1 < len(argv):
