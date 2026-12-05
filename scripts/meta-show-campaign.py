@@ -257,9 +257,11 @@ SHOWS['cornfields'] = {
     'interests': [],
     'age': SHOWS['zach']['age'],
     'placements': SHOWS['zach']['placements'],
-    # The owner's 28s cut of Ian at Zanies: "STAND UP COMEDY IN PLAYA!", "FRIDAY DECEMBER 11TH", "AT IGUANA
-    # COMEDY", "CALLE 6, AV 20 NORTE", "GET YOUR TICKETS HERE!". No price and no phone on screen.
-    'videos': ['cornfields-ian-9x16.mp4'],
+    # The owner's three cuts (Ian at Zanies 28s, Matt 30s, Ian 28s), each with "STAND UP COMEDY IN PLAYA!",
+    # "FRIDAY DECEMBER 11TH", "AT IGUANA COMEDY", "CALLE 6, AV 20 NORTE", "GET YOUR TICKETS HERE!". No price and
+    # no phone on screen. Videos 2 and 3 were added to the running ad set on 2026-12-05 without re-running apply,
+    # which would have sent the first two ads back through review.
+    'videos': ['cornfields-ian-9x16.mp4', 'cornfields-matt-9x16.mp4', 'cornfields-ian-2-9x16.mp4'],
     'image': 'cornfields-flyer-4x5.jpg',
     'story_image': 'cornfields-flyer-9x16-safe.jpg',
     'copy': {
