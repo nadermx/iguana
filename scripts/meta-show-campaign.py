@@ -268,7 +268,7 @@ SHOWS['cornfields'] = {
         'message': ('Cornfields to Cenotes, Friday December 11: tickets $200 MXN, get yours here in a minute.\n\n'
                     'Two overthinkers who are trying to be present. Midwest comedians Ian Molnar and Matt MacLean '
                     'have toured comedy clubs across the US, and now they reunite for one night only at Iguana '
-                    'Comedy, the comedy club in downtown Playa del Carmen. Only 60 seats.'),
+                    'Comedy, the comedy club in downtown Playa del Carmen. Limited seats, get yours now!'),
         'title': 'Cornfields to Cenotes · tickets $200 MXN',
         'description': 'Fri Dec 11 · 8:00 pm · Iguana Comedy',
     },
