@@ -242,6 +242,40 @@ SHOWS['zach'] = {
 }
 
 
+SHOWS['cornfields'] = {
+    'slug': 'cornfields-to-cenotes-playa-del-carmen',
+    'name': 'Cornfields to Cenotes',
+    'link': f'{openmic.SITE}/en/events/cornfields-to-cenotes-playa-del-carmen/',
+    # Friday 11 December, doors 7:30, show 8. Stops an hour before doors, as Zach's did.
+    'ends': dt.datetime(2026, 12, 11, 18, 30, tzinfo=CANCUN),
+    # 60 seats at 200 MXN, built late Friday 4 Dec (about 6.8 days). The owner's figure for the week, to be
+    # adjusted on results.
+    'lifetime_budget': 200000,            # centavos: 2,000.00 MXN
+    # An English show: Zach's targeting, which sold (Playa 40km, English locales, 25 to 64, Facebook and Instagram).
+    'geo': SHOWS['zach']['geo'],
+    'locales': openmic.ENGLISH_LOCALES,
+    'interests': [],
+    'age': SHOWS['zach']['age'],
+    'placements': SHOWS['zach']['placements'],
+    # The owner's 28s cut of Ian at Zanies: "STAND UP COMEDY IN PLAYA!", "FRIDAY DECEMBER 11TH", "AT IGUANA
+    # COMEDY", "CALLE 6, AV 20 NORTE", "GET YOUR TICKETS HERE!". No price and no phone on screen.
+    'videos': ['cornfields-ian-9x16.mp4'],
+    'image': 'cornfields-flyer-4x5.jpg',
+    'story_image': 'cornfields-flyer-9x16-safe.jpg',
+    'copy': {
+        'message': ('Cornfields to Cenotes, Friday December 11: tickets $200 MXN, get yours here in a minute.\n\n'
+                    'Two overthinkers who are trying to be present. Midwest comedians Ian Molnar and Matt MacLean '
+                    'have toured comedy clubs across the US, and now they reunite for one night only at Iguana '
+                    'Comedy, the comedy club in downtown Playa del Carmen. Only 60 seats.'),
+        'title': 'Cornfields to Cenotes · tickets $200 MXN',
+        'description': 'Fri Dec 11 · 8:00 pm · Iguana Comedy',
+    },
+    # Checked by eye 2026-12-05: flyer "FRIDAY DECEMBER 11", "8:00 PM", the club's address and
+    # "TICKETS: WWW.IGUANACOMEDY.COM", no phone, no price on screen (the copy carries it).
+    'flyer': {'date': 'December 11', 'price': '200 MXN (in the copy; none on screen)'},
+}
+
+
 def _chosen_show(argv):
     """`--show <key>` from the command line, taken before argparse because the names below depend on it."""
     if '--show' in argv and argv.index('--show') + 1 < len(argv):
