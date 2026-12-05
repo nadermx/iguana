@@ -285,8 +285,9 @@ SHOWS['guero'] = {
     # Saturday 12 December, doors 8, show 9. The owner asked for the ads to stop at 7pm.
     'ends': dt.datetime(2026, 12, 12, 19, 0, tzinfo=CANCUN),
     # "Based on the Manu Rejón campaign" (owner, 2026-12-05): Manu's 3,000 MXN cap, his targeting and interests.
-    # 80 seats at 300 MXN, about 7.6 days of run.
-    'lifetime_budget': 300000,            # centavos: 3,000.00 MXN
+    # 80 seats at 300 MXN, about 7.6 days of run. Cut to 2,000 the same day (owner: start lower, raise it if the
+    # first days go well).
+    'lifetime_budget': 200000,            # centavos: 2,000.00 MXN
     'geo': SHOWS['privilegio']['geo'],
     'interests': SHOWS['manu']['interests'],
     'placements': SHOWS['zach']['placements'],
