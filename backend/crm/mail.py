@@ -5,6 +5,7 @@ unsubscribes from the newsletter still needs the tickets they paid for, and putt
 receipt teaches people to unsubscribe from receipts.
 """
 
+import logging
 import time
 
 from django.conf import settings
@@ -14,6 +15,8 @@ from django.utils import timezone
 from sales.i18n import normalize, tr
 
 from .unsubscribe import bulk_headers, unsubscribe_url
+
+logger = logging.getLogger(__name__)
 
 
 def marketing_recipients(contacts):
@@ -97,7 +100,15 @@ def send_marketing(subject, body, contacts, dry_run=False, campaign=None, rate=0
             headers=bulk_headers(contact.email),
             connection=connection,
         )
-        delivered = message.send()
+        # A malformed stored address ("name@gmail .com") makes Django's SMTP backend raise ValueError (or
+        # IndexError) while preparing the envelope, OUTSIDE the SMTPException that fail_silently covers. From
+        # 9 to 30 Nov 2026 one such address ended the weekly mail about 340 people into a list of about 1,280,
+        # every Monday, so everyone after it never heard of a show. One person's bad address costs that person.
+        try:
+            delivered = message.send()
+        except Exception:  # noqa: BLE001 - any failure for one reader must not stop the rest
+            logger.warning('marketing mail to contact %s failed', contact.pk, exc_info=True)
+            delivered = 0
         sent += delivered
         if campaign is not None:
             CampaignRecipient.objects.create(

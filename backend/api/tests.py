@@ -3006,6 +3006,29 @@ class MarketingSendTests(ApiTestCase):
             send_marketing('What is on', 'body', [person])
         made.assert_called_once_with(fail_silently=True)
 
+    def test_a_malformed_address_costs_only_that_reader(self):
+        """Django's SMTP backend raises ValueError on an address like "x@gmail .com" before fail_silently can
+        help. It ended the weekly mail a third of the way down the list every Monday in November 2026."""
+        from unittest.mock import patch
+
+        from crm.mail import send_marketing
+        from crm.models import Campaign, CampaignRecipient, Contact
+
+        people = [Contact.objects.create(email=f'reader{i}@example.com', subscribed=True) for i in range(3)]
+        real_send = mail.EmailMessage.send
+
+        def send(message, *args, **kwargs):
+            if message.to == ['reader1@example.com']:
+                raise ValueError('domain is not a dot-atom (contains CFWS)')
+            return real_send(message, *args, **kwargs)
+
+        campaign = Campaign.objects.create(name='Weekly test')
+        with patch.object(mail.EmailMessage, 'send', send), self.assertLogs('crm.mail', 'WARNING'):
+            sent, skipped = send_marketing('What is on', 'body', people, campaign=campaign)
+        self.assertEqual(sent, 2)
+        self.assertEqual([m.to for m in mail.outbox], [['reader0@example.com'], ['reader2@example.com']])
+        self.assertEqual(CampaignRecipient.objects.filter(campaign=campaign, status='FAILED').count(), 1)
+
 
 class PublicLinkTests(ApiTestCase):
     """A link a PERSON follows goes to iguanacomedy.com, not api.iguanacomedy.com.
