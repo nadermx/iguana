@@ -263,8 +263,11 @@ and a new string should go through one of them rather than be written inline:
   with AGOTADO and `walkInLine()` ("not everyone who reserves turns up"), never a number and never skipped.
 - 🔑 **The calendar extends itself**: a Sunday cron runs `setup_open_mics --weeks-ahead 14 --only-new` and never
   touches a night that already exists, so drafting or cancelling a holiday night sticks.
-- The site finds open mics by the `open-mic` tag (`src/lib/open-mics.ts`). An open mic booking is offered the next
-  paid show in that night's language (`sales.sharing.paid_show_offer`, `?ref=om-thanks` / `om-email`).
+- The site finds open mics by the `open-mic` tag (`src/lib/open-mics.ts`).
+- 🔑 **Every booking, open mic or paid, is offered up to 3 paid shows in that NIGHT's language** (never the one
+  booked) on the order page, the confirmation, the 16:00 reminder and the morning-after note
+  (`sales.sharing.paid_show_offers`). Built at send time, never stored, so a show added late still reaches earlier
+  bookers. Refs are `om-`/`show-` + `thanks`/`email`/`remind`/`after`; `/stats/` counts clicks and sales per ref.
 - **The demand ladder** (`sales/demand.py` counts, `src/lib/demand.ts` and `checkout.html`'s `renderDemand` word it;
   both must agree): sold out, then only N left (a FIFTH of the room capped at ten, never a flat ten), then N reserved
   recently (2 or more), then over half gone, then N of M taken from a third, then nothing.

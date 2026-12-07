@@ -47,9 +47,11 @@ email per night and locks the ticket types while booking, because nothing paid u
 
 The site finds the next bookable night per language by the `open-mic` tag (`src/lib/open-mics.ts`), skipping sold-out
 nights, and the home page keeps open mics out of its six event slots.
-🔑 **An open mic booking is offered the next paid show in that NIGHT's language** (owner, 2026-10-09): one line
-on the order page and in the confirmation email, `sales.sharing.paid_show_offer`, linked `?ref=om-thanks` /
-`?ref=om-email`. `k.js` saves `ref` on any order, and `/stats/` counts open mic bookers who later paid for a show
+🔑 **An open mic booking is offered the paid shows coming up in that NIGHT's language** (owner, 2026-10-09; one
+line on the order page and confirmation until 2026-12-07). Since 2026-12-07 every booking, paid ones too, gets up to
+3 shows (never the one booked) on the order page, the confirmation, the 16:00 reminder and the morning-after note,
+via `sales.sharing.paid_show_offers`, built at send time so a late-added show still reaches earlier bookers. Refs:
+`om-`/`show-` + `thanks`/`email`/`remind`/`after`; the reminder also carries the invite link while the night has room. `k.js` saves `ref` on any order, and `/stats/` counts open mic bookers who later paid for a show
 by any route (per person) plus the link's own clicks and sales. Baseline when it shipped: 206 bookers, 0 had ever
 bought a paid show.
 🚨 **A sold-out open mic is SHOWN, never skipped, on the lander** (owner, 2026-09-26). The reservations are gone
