@@ -290,6 +290,9 @@ SHOWS['guero'] = {
     'lifetime_budget': 200000,            # centavos: 2,000.00 MXN
     'geo': SHOWS['privilegio']['geo'],
     'interests': SHOWS['manu']['interests'],
+    # 2026-12-07, owner: 25 to 64 as on Zach's. After 568 MXN, 18-24 and 65+ had taken about 150 MXN for no
+    # checkout started.
+    'age': (25, 64),
     'placements': SHOWS['zach']['placements'],
     # The owner's two cuts (25s and 22s), each with "¡STAND UP EN PLAYA DEL CARMEN!", "GÜERO COCOM", "SABADO 12 DE
     # DICIEMBRE", "IGUANA COMEDY CLUB", "CALLE 6 NORTE AV 20" and "CLICK AQUI PARA TUS ENTRADAS". Clips only, as
