@@ -15,7 +15,7 @@ from crm.models import Contact
 from sales.ad_reporting import report_purchase
 from sales.i18n import normalize, tr
 from sales.links import order_url
-from sales.sharing import cancel_line, is_open_mic, paid_show_offer, share_url, show_up_line
+from sales.sharing import cancel_line, is_open_mic, offer_lines, paid_show_offers, share_url, show_up_line
 from sales.models import Membership, Order, OrderItem, Ticket
 
 
@@ -374,11 +374,9 @@ def send_order_confirmation(order):
         lines += ['', tr(lang, 'Bringing someone? Send them this and they can reserve their own free seat:')
                   if is_open_mic(event) else tr(lang, 'Bringing someone? Send them this and they can get their own ticket:'),
                   invite]
-    # The next paid show in the open mic's language, one line (owner, 2026-10-09). Tracked by ref=om-email.
-    offer = paid_show_offer(order, 'om-email')
-    if offer:
-        lines += ['', tr(lang, 'Our next headliner: {0}, {1}.', offer['name'], offer['when'])
-                  + (' ' + tr(lang, 'Tickets {0}:', offer['price']) if offer['price'] else ''), offer['url']]
+    # The paid shows coming up in that night's language, for either kind of booking (owner, 2026-10-09 and
+    # 2026-12-07). Tracked by ref=om-email / show-email.
+    lines += offer_lines(order, paid_show_offers(order, 'email'))
     lines += ['', tr(lang, 'See you there,'), 'Iguana Comedy', 'iguanacomedy.com']
     # fail_silently, because this runs on_commit and therefore inside the request: an address the mail server
     # refuses would otherwise raise SMTPRecipientsRefused straight through a checkout that had ALREADY created

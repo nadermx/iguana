@@ -19,7 +19,7 @@ from crm.optin import confirm as confirm_optin
 from crm.optin import email_from_token as email_from_optin_token
 from crm.unsubscribe import email_from_token, resume_marketing, stop_marketing
 from sales.ad_reporting import report_checkout_engaged, report_payment_info_added
-from sales.sharing import (cancel_line, is_open_mic, paid_show_offer, share_is_free, share_message, share_url,
+from sales.sharing import (cancel_line, is_open_mic, offer_heading, paid_show_offers, share_is_free, share_message, share_url,
                            show_up_line, whatsapp_url)
 from sales.i18n import lang_from_request, normalize, tr
 from sales.links import order_url
@@ -296,6 +296,7 @@ def order_page(request, token):
     site = settings.SITE_URLS[0] if settings.SITE_URLS else ''
     # Unprefixed, the same link the table codes carry, so it works for whichever language they read it in.
     menu_url = f'{site}/menu/' if site and is_open_mic(order.event) else ''
+    offers = paid_show_offers(order, 'thanks') if order.status == Order.COMPLETED else []
     return render(request, 'embed/order.html', {
         'order': order, 'lang': lang, 'date_format': DATE_FORMATS[lang], 'menu_url': menu_url,
         'status_label': tr(lang, order.get_status_display().lower()),
@@ -305,8 +306,10 @@ def order_page(request, token):
         'share_is_free': share_is_free(order),
         'whatsapp_url': whatsapp_url(order),
         'share_message': share_message(order),
-        # An open mic booker is offered the next paid show in that night's language (owner, 2026-10-09).
-        'paid_show': paid_show_offer(order, 'om-thanks') if order.status == Order.COMPLETED else None,
+        # Every booking is offered the paid shows coming up in that night's language (owner, 2026-10-09 and
+        # 2026-12-07), and the offer is built now, so a show added after they booked is here when they come back.
+        'paid_shows': offers,
+        'paid_shows_heading': offer_heading(order, offers) if offers else '',
         # Reservations run past the room on open mic nights, so the booking is a place in the queue (owner,
         # 2026-11-30): say so where they look right after booking.
         'show_up': show_up_line(lang, order.event) if is_open_mic(order.event) else '',

@@ -418,6 +418,17 @@ ES = {
         '¿Vienes con alguien? Mándale esto y puede comprar su propio boleto:',
     'Our next headliner:': 'Nuestro próximo show estelar:',
     'Our next headliner: {0}, {1}.': 'Nuestro próximo show estelar: {0}, {1}.',
+    'Our next headliners:': 'Nuestros próximos shows estelares:',
+    'Also coming up:': 'También próximamente:',
+    'Tickets {0}': 'Boletos {0}',
+    'Bringing someone tonight? Send them this and they can reserve their own free seat:':
+        '¿Vienes con alguien hoy? Mándale esto y aparta su lugar gratis:',
+    'Bringing someone tonight? Send them this and they can get their own ticket:':
+        '¿Vienes con alguien hoy? Mándale esto y puede comprar su propio boleto:',
+    'Show links after an open mic booking, clicks and paid orders: order page {0} and {1}, confirmation {2} and {3}, day-of reminder {4} and {5}, morning after {6} and {7}.':
+        'Enlaces a shows tras reservar un open mic, clics y compras: página del pedido {0} y {1}, confirmación {2} y {3}, recordatorio del día {4} y {5}, día siguiente {6} y {7}.',
+    'Show links after a paid show booking, clicks and paid orders: order page {0} and {1}, confirmation {2} and {3}, day-of reminder {4} and {5}, morning after {6} and {7}.':
+        'Enlaces a shows tras comprar un show de pago, clics y compras: página del pedido {0} y {1}, confirmación {2} y {3}, recordatorio del día {4} y {5}, día siguiente {6} y {7}.',
     'Tickets {0}:': 'Boletos {0}:',
     'Open mic bookers who then paid for a show': 'Quienes reservaron un open mic y luego pagaron un show',
     'booked an open mic': 'reservaron un open mic',

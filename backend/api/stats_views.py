@@ -209,7 +209,7 @@ def _open_mic_to_paid():
     the order and by the pageviews that arrived carrying it, so the follow-on link's own pull is visible.
     """
     from crm.models import TrackedEvent
-    from sales.sharing import CROSS_SELL_REFS, is_open_mic
+    from sales.sharing import CROSS_SELL_REFS, TOUCHPOINTS, is_open_mic
 
     first_mic, paid = {}, {}
     via_link = {ref: 0 for ref in CROSS_SELL_REFS}
@@ -233,6 +233,10 @@ def _open_mic_to_paid():
         'rate': (crossed / len(first_mic) * 100) if first_mic else None,
         'clicks_page': clicks['om-thanks'], 'clicks_email': clicks['om-email'],
         'sold_page': via_link['om-thanks'], 'sold_email': via_link['om-email'],
+        # Per kind of booking, [clicks, paid orders] for each touchpoint in TOUCHPOINTS order, flattened for the
+        # one sentence /stats/ prints per kind.
+        'links': {kind: [n for t in TOUCHPOINTS for n in (clicks[f'{kind}-{t}'], via_link[f'{kind}-{t}'])]
+                  for kind in ('om', 'show')},
     }
 
 

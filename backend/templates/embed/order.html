@@ -14,6 +14,8 @@
   .btn.ghost:hover { background: var(--brand-soft); color: var(--ink); }
   .next-show { margin: 0; }
   .next-show a { color: inherit; font-weight: 600; }
+  .next-show ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+  .next-show li { margin: .2rem 0; }
   .show-up { background: var(--brand-soft); border-color: var(--ink); }
   .status { display: inline-block; font-size: .7rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: var(--brand-soft); }
 </style>
@@ -89,9 +91,11 @@
         </div>
       </section>
     {% endif %}
-    {% if paid_show %}
-      <p class="next-show">{% t lang "Our next headliner:" %}
-        <a href="{{ paid_show.url }}">{{ paid_show.name }}, {{ paid_show.when }}{% if paid_show.price %} · {{ paid_show.price }}{% endif %} →</a></p>
+    {% if paid_shows %}
+      <div class="next-show"><p>{{ paid_shows_heading }}</p>
+        <ul>{% for s in paid_shows %}
+          <li><a href="{{ s.url }}">{{ s.name }}, {{ s.when }}{% if s.price %} · {{ s.price }}{% endif %} →</a></li>{% endfor %}
+        </ul></div>
     {% endif %}
   {% endif %}
   {% if site_url %}<a class="btn" href="{{ site_url }}/{{ lang }}/">{% t lang "Back to Iguana Comedy" %}</a>{% endif %}

@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from sales.i18n import normalize, tr
 from sales.models import Order
-from sales.sharing import EVENTS_PATH, OPEN_MIC_PATH, base_url, is_open_mic
+from sales.sharing import EVENTS_PATH, OPEN_MIC_PATH, base_url, is_open_mic, offer_lines, paid_show_offers
 
 CANCUN = ZoneInfo('America/Cancun')
 
@@ -69,6 +69,8 @@ def body_for(order, lang=None):
     ask = 'If you enjoyed it, tell somebody. The open mic is every week and free to reserve:'
     reply = 'And if anything could have been better, just reply to this email. We read every one.'
     lines += ['', tr(lang, ask), next_up_url(lang)]
+    # The paid shows coming up in that night's language (owner, 2026-12-07), tracked by ref=om-after / show-after.
+    lines += offer_lines(order, paid_show_offers(order, 'after', lang=lang), lang)
     lines += ['', tr(lang, reply)]
     lines += ['', tr(lang, 'See you at the next one,'), 'Iguana Comedy', 'iguanacomedy.com']
     return '\n'.join(lines)

@@ -105,20 +105,26 @@ def whatsapp_url(order, lang=None):
     return f'https://wa.me/?text={quote(share_message(order, lang))}' if url else ''
 
 
-# ---------------------------------------------------------------- the next paid show, offered to open mic bookers
+# ---------------------------------------------------------------- the paid shows offered after a booking
 #
-# Somebody who has just reserved a free open mic seat has shown they will come to the club for comedy. The next
-# headliner in the language of the night they picked is the obvious next step (owner, 2026-10-09), so the order
-# page and the confirmation email name it in one plain line. The link carries `ref=om-thanks` or `ref=om-email`;
-# k.js saves `ref` on any order made from that page, and /stats/ counts both the clicks and the open mic bookers
-# who went on to buy a paid show by any route.
-CROSS_SELL_REFS = ('om-thanks', 'om-email')
+# Somebody who has just booked has shown they will come to the club for comedy. The paid shows coming up in
+# the language of the night they picked are the obvious next step (owner, 2026-10-09; widened to every booking
+# and every touchpoint, up to three shows, 2026-12-07, because shows are often added late and a single "next
+# headliner" line hid the second one). Computed when the page or the email is built, never stored, so a show
+# added after somebody booked still reaches them in the day-of reminder and the morning-after note.
+#
+# The `ref` says where the click came from: `om-*` from an open mic booking, `show-*` from a paid one, then the
+# touchpoint (thanks = order page, email = confirmation, remind = day-of reminder, after = morning after). k.js
+# saves it on any order made from that page, and /stats/ counts the clicks and the paid orders per ref.
+TOUCHPOINTS = ('thanks', 'email', 'remind', 'after')
+CROSS_SELL_REFS = tuple(f'{kind}-{t}' for kind in ('om', 'show') for t in TOUCHPOINTS)
+OFFER_LIMIT = 3
 # No year: it is always within weeks. (sales.services.DATE_FORMATS cannot be imported here, it imports this.)
 SHORT_DATES = {'en': 'l j F', 'es': r'l j \d\e F'}
 
 
-def next_paid_show(language):
-    """The next public, priced, not-full show in this language, or None. Open mics never count."""
+def paid_shows(language, limit=OFFER_LIMIT, exclude_id=None):
+    """The next public, priced, not-full shows in this language, soonest first. Open mics never count."""
     from datetime import timedelta
 
     from django.utils import timezone
@@ -130,37 +136,73 @@ def next_paid_show(language):
         e for e in (Event.objects.filter(status=Event.ACTIVE, ticketing_type='INTERNAL',
                                          date__gte=timezone.now() - timedelta(days=1))
                     .order_by('date').prefetch_related('ticket_types')[:40])
-        if not is_open_mic(e) and e.is_public and not is_past(e) and e.slug
+        if e.id != exclude_id and not is_open_mic(e) and e.is_public and not is_past(e) and e.slug
         and normalize(e.language) == normalize(language)
         and any(t.price_cents and t.active and not t.is_addon and not t.pay_at_door for t in e.ticket_types.all())
     ]
     room = demand_for(candidates)
-    return next((e for e in candidates if room.get(e.id, {}).get('left', 1) > 0), None)
+    return [e for e in candidates if room.get(e.id, {}).get('left', 1) > 0][:limit]
 
 
-def paid_show_offer(order, ref):
-    """{'event', 'name', 'when', 'price', 'url'} for an open mic order, else None.
+def next_paid_show(language):
+    """The next public, priced, not-full show in this language, or None."""
+    shows = paid_shows(language, limit=1)
+    return shows[0] if shows else None
 
-    The show is chosen by the language of the NIGHT they booked (what they want to laugh in); the page and the
-    words follow the language they booked IN.
+
+def paid_show_offers(order, touchpoint, limit=OFFER_LIMIT, lang=None):
+    """[{'event', 'name', 'when', 'price', 'url'}, ...] to offer this booking, possibly empty.
+
+    The shows are chosen by the language of the NIGHT they booked (what they want to laugh in), never the one
+    they booked; the page and the words follow the language they booked IN. A seat given back gets nothing.
     """
-    event = order.event
-    if not is_open_mic(event) or order.released_at or ref not in CROSS_SELL_REFS:
-        return None
-    show = next_paid_show(getattr(event, 'language', '') or order.locale)
-    if show is None:
-        return None
     from django.utils import formats, translation
 
     from crm.whats_on import price_from
 
-    lang = normalize(order.locale)
-    with translation.override(lang):
-        when = formats.date_format(show.date.astimezone(CANCUN), SHORT_DATES[lang])
-    return {
-        'event': show,
-        'name': show.label(lang),
-        'when': when,
-        'price': price_from(show) or '',
-        'url': f'{base_url()}{EVENT_PATH[lang].format(slug=show.slug)}?ref={ref}',
-    }
+    event = order.event
+    if not event or order.released_at or touchpoint not in TOUCHPOINTS:
+        return []
+    ref = f'{"om" if is_open_mic(event) else "show"}-{touchpoint}'
+    lang = normalize(lang or order.locale)
+    offers = []
+    for show in paid_shows(getattr(event, 'language', '') or order.locale, limit, exclude_id=event.id):
+        with translation.override(lang):
+            when = formats.date_format(show.date.astimezone(CANCUN), SHORT_DATES[lang])
+        offers.append({
+            'event': show,
+            'name': show.label(lang),
+            'when': when,
+            'price': price_from(show) or '',
+            'url': f'{base_url()}{EVENT_PATH[lang].format(slug=show.slug)}?ref={ref}',
+        })
+    return offers
+
+
+def offer_heading(order, offers, lang=None):
+    """After an open mic, 'Our next headliner(s):'; after a paid show, 'Also coming up:'."""
+    lang = normalize(lang or order.locale)
+    if len(offers) == 1:
+        return tr(lang, 'Our next headliner:') if is_open_mic(order.event) else tr(lang, 'Also coming up:')
+    return tr(lang, 'Our next headliners:') if is_open_mic(order.event) else tr(lang, 'Also coming up:')
+
+
+def offer_lines(order, offers, lang=None):
+    """The plain-text block the emails carry: a heading, then one line and one link per show."""
+    if not offers:
+        return []
+    lang = normalize(lang or order.locale)
+    lines = ['', offer_heading(order, offers, lang)]
+    for o in offers:
+        lines.append(f'{o["name"]}, {o["when"]}' + (' · ' + tr(lang, 'Tickets {0}', o['price']) if o['price'] else ''))
+        lines.append(o['url'])
+    return lines
+
+
+def tonight_has_room(order):
+    """Whether a friend could still get in: no invite for a full night."""
+    from sales.demand import demand_for
+
+    if not order.event:
+        return False
+    return demand_for([order.event]).get(order.event.id, {}).get('left', 1) > 0

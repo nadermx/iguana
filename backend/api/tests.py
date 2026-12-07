@@ -4805,9 +4805,57 @@ class OpenMicToPaidShowTests(ApiTestCase):
         self.ticket.sold_elsewhere = 75
         self.ticket.save()
         self.assertNotIn('ref=om-thanks', self.client.get(f'/orders/{order.public_view_token}/').content.decode())
-        from sales.sharing import paid_show_offer
+        from sales.sharing import paid_show_offers
         paid = Order(event=self.show, locale='es', status=Order.COMPLETED)
-        self.assertIsNone(paid_show_offer(paid, 'om-thanks'))
+        self.assertEqual(paid_show_offers(paid, 'thanks'), [])  # the only show is the one they bought
+
+    def add_show(self, slug, days, language='es', public=True):
+        show = Event.objects.create(name=slug, slug=slug, status=Event.ACTIVE, venue=self.venue, language=language,
+                                    currency='mxn', date=timezone.now() + timedelta(days=days),
+                                    visibility='PUBLIC' if public else 'UNLISTED')
+        TicketType.objects.create(event=show, name='General admission', price_cents=30000, capacity=80)
+        return show
+
+    def test_up_to_three_shows_are_offered_soonest_first_and_a_late_one_appears(self):
+        order = self.book_mic()
+        self.add_show('x-late-add', 3)
+        self.add_show('x-third', 8)
+        self.add_show('x-fourth', 9)
+        self.add_show('om-x-unlisted', 4, public=False)
+        page = self.client.get(f'/orders/{order.public_view_token}/').content.decode()
+        self.assertIn('Nuestros próximos shows estelares', page)
+        found = [s for s in ('x-late-add', 'manu', 'x-third', 'x-fourth', 'om-x-unlisted') if f'/es/eventos/{s}/?ref=om-thanks' in page]
+        self.assertEqual(found, ['x-late-add', 'manu', 'x-third'])
+        self.assertLess(page.index('x-late-add'), page.index('/manu/'))
+
+    def test_a_paid_show_booking_is_offered_the_other_shows_not_its_own(self):
+        from sales.services import send_order_confirmation
+        self.add_show('x-next-one', 9)
+        order = Order.objects.create(event=self.show, event_name='Manu en Playa', customer_email='buyer@example.com',
+                                     locale='es', status=Order.COMPLETED, total_amount_cents=25000, currency='mxn')
+        send_order_confirmation(order)
+        body = mail.outbox[-1].body
+        self.assertIn('También próximamente:', body)
+        self.assertIn('/es/eventos/x-next-one/?ref=show-email', body)
+        self.assertNotIn('/es/eventos/manu/?ref=show', body)
+        page = self.client.get(f'/orders/{order.public_view_token}/').content.decode()
+        self.assertIn('/es/eventos/x-next-one/?ref=show-thanks', page)
+
+    def test_the_reminder_and_the_morning_after_carry_the_shows_and_the_invite(self):
+        from crm.after_show import body_for
+        from sales.reminders import message_for
+        order = self.book_mic()
+        _, body = message_for(order)
+        self.assertIn('/es/eventos/manu/?ref=om-remind', body)
+        self.assertIn('¿Vienes con alguien hoy?', body)
+        self.assertIn('ref=share', body)
+        self.assertIn('/en/events/manu/?ref=om-after', body_for(order, 'en'))
+
+    def test_a_given_back_seat_is_offered_nothing(self):
+        from sales.sharing import paid_show_offers
+        order = self.book_mic()
+        order.released_at = timezone.now()
+        self.assertEqual(paid_show_offers(order, 'remind'), [])
 
     def test_the_paid_show_confirmation_no_longer_promises_a_free_seat(self):
         from sales.services import send_order_confirmation

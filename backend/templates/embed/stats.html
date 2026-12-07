@@ -141,7 +141,8 @@
         <p class="kind">{% t lang "later bought a paid show" %}{% if mic_to_paid.rate is not None %} · {{ mic_to_paid.rate|floatformat:1 }}%{% endif %}</p>
       </div>
     </div>
-    <p class="note">{% t lang "From the next-headliner link: {0} clicks on the order page and {1} from the email, {2} and {3} paid orders." mic_to_paid.clicks_page mic_to_paid.clicks_email mic_to_paid.sold_page mic_to_paid.sold_email %}</p>
+    <p class="note">{% t lang "Show links after an open mic booking, clicks and paid orders: order page {0} and {1}, confirmation {2} and {3}, day-of reminder {4} and {5}, morning after {6} and {7}." mic_to_paid.links.om.0 mic_to_paid.links.om.1 mic_to_paid.links.om.2 mic_to_paid.links.om.3 mic_to_paid.links.om.4 mic_to_paid.links.om.5 mic_to_paid.links.om.6 mic_to_paid.links.om.7 %}</p>
+    <p class="note">{% t lang "Show links after a paid show booking, clicks and paid orders: order page {0} and {1}, confirmation {2} and {3}, day-of reminder {4} and {5}, morning after {6} and {7}." mic_to_paid.links.show.0 mic_to_paid.links.show.1 mic_to_paid.links.show.2 mic_to_paid.links.show.3 mic_to_paid.links.show.4 mic_to_paid.links.show.5 mic_to_paid.links.show.6 mic_to_paid.links.show.7 %}</p>
   </section>
 
   {% if stale %}

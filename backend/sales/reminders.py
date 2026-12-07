@@ -26,7 +26,7 @@ from .i18n import normalize, tr
 from .links import order_url, public_base
 from .models import Order
 from .services import DATE_FORMATS
-from .sharing import is_open_mic, show_up_line
+from .sharing import is_open_mic, offer_lines, paid_show_offers, share_url, show_up_line, tonight_has_room
 
 log = logging.getLogger(__name__)
 
@@ -112,6 +112,14 @@ def message_for(order, now=None):
                      if seats == 1 else
                      'Cannot make it any more? Please give your seats back so somebody else can come in:')
         lines += ['', tr(lang, give_back), release_url(order)]
+    # Tonight is the night people decide who to bring, so the invite goes here too, while there is room for them.
+    invite = share_url(order)
+    if invite and tonight_has_room(order):
+        lines += ['', tr(lang, 'Bringing someone tonight? Send them this and they can reserve their own free seat:')
+                  if is_open_mic(event) else
+                  tr(lang, 'Bringing someone tonight? Send them this and they can get their own ticket:'), invite]
+    # The paid shows coming up, built now: a show added after they booked reaches them here (owner, 2026-12-07).
+    lines += offer_lines(order, paid_show_offers(order, 'remind'))
     lines += ['', tr(lang, 'See you there,'), 'Iguana Comedy', 'iguanacomedy.com']
     subject = tr(lang, 'Tonight: {0}', order.event_name)
     return subject, '\n'.join(lines)
