@@ -307,6 +307,10 @@ ad account `act_178760798664478`, pixel `2122037578734069`. Always:
   Turn it off with `ad_placements_guard: false` in group_vars, never by editing ad sets back.
 - 🚨 **Every PAID show passes `scripts/meta-show-campaign.py --show <key> preflight` before a peso is spent**, and
   optimises on custom conversion `1670646004630204` (paid checkouts), never plain InitiateCheckout.
+  One `SHOWS[...]` entry per show. Its creative is read from `IGUANA_CREATIVE_DIR` (default `~/iguana-ads/creative`),
+  which is a DIFFERENT folder on each machine: the `/chat/` agent builds most shows on the VPS from
+  `/home/claude/iguana-ads/creative`, so a show's clips may exist only there. Check the agent's folder and its
+  transcript before building a show it may already have started. A show with no entry has no ads.
 - **Open mic ad sets optimise on bookings (Purchase) from 3 Dec 2026** (owner). Meta cannot change a published
   ad set's goal, so `· purchase` copies sit beside the `· checkout` ones and `crm.open_mic_ads.SWITCH_TO_PURCHASE`
   makes the autopilot run the purchase set and pause the checkout one from that date.
