@@ -313,6 +313,37 @@ SHOWS['guero'] = {
 }
 
 
+SHOWS['brian'] = {
+    'slug': 'brian-lara-playa-del-carmen',
+    'name': 'Brian Lara',
+    'link': f'{openmic.SITE}/es/eventos/brian-lara-playa-del-carmen/',
+    # Sunday 13 December, doors 7:30, show 8. Stops an hour before doors, as Cornfields does.
+    'ends': dt.datetime(2026, 12, 13, 18, 30, tzinfo=CANCUN),
+    # 80 seats at 200 MXN, built Monday 7 Dec (about 5.9 days, nothing sold yet). 2,000 MXN, the same cap as
+    # Cornfields and Güero (chosen 2026-12-07).
+    'lifetime_budget': 200000,            # centavos: 2,000.00 MXN
+    # A Spanish stand-up: Güero's targeting, which is Manu's plus Zach's ages and placements.
+    'geo': SHOWS['guero']['geo'],
+    'interests': SHOWS['guero']['interests'],
+    'age': SHOWS['guero']['age'],
+    'placements': SHOWS['guero']['placements'],
+    # The owner's flyer (the page's v2 image, 3 Dec). No clips were supplied.
+    'videos': [],
+    'image': 'brian-lara-flyer-4x5.jpg',
+    'story_image': 'brian-lara-flyer-9x16-safe.jpg',
+    'copy': {
+        'message': ('Brian Lara en Playa, domingo 13 de diciembre: boletos $200, cómpralos aquí en un minuto.\n\n'
+                    'Stand-up en español, una sola noche en Iguana Comedy, en el centro de Playa del Carmen. '
+                    'Puertas 7:30 pm, show 8:00 pm. El cupo es limitado.'),
+        'title': 'Brian Lara · boletos $200',
+        'description': 'Domingo 13 dic · 8:00 pm · Iguana Comedy',
+    },
+    # Checked by eye 2026-12-07: "Domingo 13 Diciembre", "8.00 pm", "Iguana Comedy Club", his Instagram handle and
+    # "Boletos en www.IguanaComedy.com". No phone, no price on screen (the copy carries it).
+    'flyer': {'date': '13 de diciembre', 'price': '$200 (in the copy; none on screen)'},
+}
+
+
 def _chosen_show(argv):
     """`--show <key>` from the command line, taken before argparse because the names below depend on it."""
     if '--show' in argv and argv.index('--show') + 1 < len(argv):
