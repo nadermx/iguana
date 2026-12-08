@@ -288,7 +288,10 @@ SHOWS['guero'] = {
     # 80 seats at 300 MXN, about 7.6 days of run. Cut to 2,000 the same day (owner: start lower, raise it if the
     # first days go well).
     'lifetime_budget': 200000,            # centavos: 2,000.00 MXN
-    'geo': SHOWS['privilegio']['geo'],
+    # Playa 40km only, as Zach and Cornfields (owner, 2026-12-08). Cancún brought a third or more of the Spanish
+    # shows' visitors and almost no seats (Güero: 705 landing views, 2 seats), and nobody drives an hour for a
+    # 9pm show. Changed live on Güero and Brian Lara the same day; new Spanish shows inherit it from here.
+    'geo': SHOWS['zach']['geo'],
     'interests': SHOWS['manu']['interests'],
     # 2026-12-07, owner: 25 to 64 as on Zach's. After 568 MXN, 18-24 and 65+ had taken about 150 MXN for no
     # checkout started.

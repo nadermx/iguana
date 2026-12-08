@@ -189,6 +189,16 @@ waits on a manager account and a developer token, emailed to Andrew 2026-12-07, 
 dashboard login). Each plugs into `show_ads.sync` as a second spender once its API exists. Keep Google on
 Search (and later YouTube), not the Display network: it is the Audience Network problem again.
 
+## Paid-show reach: Playa 40km only (2026-12-08)
+
+Cancún (25km around it, 68km from the room) came off the Spanish paid shows on 2026-12-08, live on Güero
+(`120251378018140182`) and Brian Lara (`120251413982650182`), and in `SHOWS['guero']['geo']`, which later
+Spanish shows inherit. Before the change Güero had 705 landing page views, 2 seats; Brian Lara 140, 2 seats; the
+English Cornfields (Playa only) 301 views, 9 seats. Clicky put Cancún at about a third of Güero's local visitors and
+half of Brian Lara's. Clicky's city is the IP's, and phones in Playa often geolocate to Cancún (69 "Cancún"
+visitors on Cornfields, which never targeted it), so read those shares as inflated, not as zero. Compare seats per
+landing view after the change before deciding whether Cancún stays out.
+
 ## Ad spend on /stats/ (moved from CLAUDE.md, 2026-10-23)
 
 🚨 **No request path may call Meta, and `/stats/` does not.** The ad account's rate limit clears only by
