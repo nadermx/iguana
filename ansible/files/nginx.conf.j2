@@ -166,8 +166,9 @@ server {
         expires 7d;
         root {{ app_dir }}/backend;
     }
-    location ~ "^/img/(320|480|640|960|1280|1920)/media/" {
-        proxy_pass http://127.0.0.1:8095$iguana_img_path?w=$1;
+    {# A NAMED capture: evaluating the map runs its own regex, which overwrites $1 (it sent ?w=/media/...). #}
+    location ~ "^/img/(?<img_w>320|480|640|960|1280|1920)/media/" {
+        proxy_pass http://127.0.0.1:8095$iguana_img_path?w=$img_w;
         proxy_cache iguana_img;
         proxy_cache_key $uri;
         proxy_cache_valid 200 60d;
