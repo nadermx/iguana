@@ -86,18 +86,29 @@ def week_events(start=None, days=7):
     since = dt.datetime.combine(today, dt.time.min, tzinfo=CANCUN)
     until = dt.datetime.combine(today + dt.timedelta(days=days), dt.time.max, tzinfo=CANCUN)
     events = (Event.objects.filter(date__gte=since, date__lte=until, status=Event.ACTIVE)
-              .prefetch_related('ticket_types').order_by('date'))
+              .prefetch_related('ticket_types', 'lineup__artist').order_by('date'))
     return [e for e in events if e.is_public]
+
+
+def _open_mic_times(event, lang):
+    doors, show = format_time(event.doors_open, lang), format_time(event.show_time, lang)
+    if not (doors and show):
+        return ''
+    # The Spanish night calls it a sign-up list rather than doors, which is what its own flyer says.
+    return tr(lang, 'Sign-up list {0}, show {1}. Free entry.', doors, show) if event.language == 'es' \
+        else tr(lang, 'Doors {0}, show {1}. Free entry.', doors, show)
+
+
+def _open_mic_url(event, lang, contact=None):
+    day = event.date.astimezone(CANCUN).date().isoformat()
+    return site_url(f"{PATHS['openMic'][lang]}?night={event.language or lang}&date={day}", contact)
 
 
 def _open_mic_block(event, lang, contact=None):
     when = event.date.astimezone(CANCUN)
     lines = [f'{format_day(when, lang)} · {event.label(lang)}']
-    doors, show = format_time(event.doors_open, lang), format_time(event.show_time, lang)
-    if doors and show:
-        # The Spanish night calls it a sign-up list rather than doors, which is what its own flyer says.
-        opens = tr(lang, 'Sign-up list {0}, show {1}. Free entry.', doors, show) if event.language == 'es' \
-            else tr(lang, 'Doors {0}, show {1}. Free entry.', doors, show)
+    opens = _open_mic_times(event, lang)
+    if opens:
         lines.append(opens)
     # The seat is free now, so the link is the whole offer. A price here would be the drinks, and those are
     # handled at the show.
@@ -106,9 +117,7 @@ def _open_mic_block(event, lang, contact=None):
     # sent on a Monday about Wednesday put the reader in front of Tuesday: a line that names a night and then
     # opens a different one is worse than no link, because they book the wrong night and find out at the door.
     # `night` is the language the show is in; `date` is the night itself.
-    day = when.date().isoformat()
-    path = f"{PATHS['openMic'][lang]}?night={event.language or lang}&date={day}"
-    lines.append(tr(lang, 'Reserve a free seat: {0}', site_url(path, contact)))
+    lines.append(tr(lang, 'Reserve a free seat: {0}', _open_mic_url(event, lang, contact)))
     return '\n'.join(lines)
 
 
@@ -150,6 +159,47 @@ def body(events, contact=None, lede_en='', lede_es=''):
 
     lang = reader_language(contact) if contact is not None else UNKNOWN_READS
     return body_for(events, lang, {'en': lede_en, 'es': lede_es}[lang], contact)
+
+
+def card(event, lang, contact=None):
+    """One show as the HTML mail draws it: poster, day, name, times, faces, and a button. Same links as the text."""
+    from .email_html import faces, poster_for
+
+    when = event.date.astimezone(CANCUN)
+    base = {'day': format_day(when, lang), 'title': event.label(lang), 'image': poster_for(event, lang)}
+    if OPEN_MIC_TAG in (event.tags or []):
+        return {**base, 'meta': _open_mic_times(event, lang), 'badge': tr(lang, 'Free'),
+                'button': tr(lang, 'Reserve a free seat'), 'url': _open_mic_url(event, lang, contact), 'faces': []}
+    show = format_time(event.show_time, lang)
+    price = price_from(event)
+    return {**base, 'meta': tr(lang, 'Show {0}.', show) if show else '',
+            'price': tr(lang, 'From {0}', price) if price else '',
+            'button': tr(lang, 'Get tickets') if price else tr(lang, 'See the show'),
+            'url': site_url(PATHS['eventDetail'][lang].format(slug=event.slug), contact), 'faces': faces(event)}
+
+
+def html_for(events, lang, lede='', contact=None):
+    """The HTML part, inner content only: `crm.mail.send_marketing` puts the logo and the footer around it."""
+    from django.template.loader import render_to_string
+
+    from .email_html import BRAND, BRAND_SOFT, INK, paragraphs
+
+    lang = normalize(lang)
+    return render_to_string('email/whats_on.html', {
+        'lang': lang,
+        'lede': paragraphs(lede),
+        'cards': [card(e, lang, contact) for e in events],
+        'all_url': site_url(PATHS['events'][lang], contact),
+        'colors': {'brand': BRAND, 'brand_soft': BRAND_SOFT, 'ink': INK},
+    })
+
+
+def html(events, contact=None, lede_en='', lede_es=''):
+    """`html_for` in the reader's one language, the same choice `body` makes."""
+    from .mail import reader_language
+
+    lang = reader_language(contact) if contact is not None else UNKNOWN_READS
+    return html_for(events, lang, {'en': lede_en, 'es': lede_es}[lang], contact)
 
 
 def subject(events, lang):

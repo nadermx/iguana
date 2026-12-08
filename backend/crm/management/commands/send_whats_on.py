@@ -27,7 +27,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from crm.mail import marketing_recipients, reader_language, send_marketing
 from crm.models import Campaign, Contact, ContactList
-from crm.whats_on import CANCUN, UNKNOWN_READS, body, subject, week_events
+from crm.whats_on import CANCUN, UNKNOWN_READS, body, html, subject, week_events
 
 
 class Command(BaseCommand):
@@ -111,6 +111,7 @@ class Command(BaseCommand):
             lambda lang, contact=None: subject(events, lang),
             lambda lang, contact: body(events, contact, **lede),
             contacts,
+            html=lambda lang, contact: html(events, contact, **lede),
             campaign=campaign,
             rate=opts['rate'],
         )

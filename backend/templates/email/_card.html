@@ -1,0 +1,18 @@
+{% load showtime %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;border:1px solid rgba(18,23,21,.12);border-radius:14px;overflow:hidden;background:#ffffff;">
+  {% if card.image %}<tr><td style="padding:0;line-height:0;"><a href="{{ card.url }}"><img src="{{ card.image }}" width="534" alt="{{ card.title }}" style="display:block;width:100%;max-width:534px;height:auto;border:0;"></a></td></tr>{% endif %}
+  <tr><td style="padding:18px 20px 20px;">
+    <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:{{ colors.brand }};font-weight:700;">{{ card.day }}{% if card.badge %} &nbsp;<span style="display:inline-block;background:{{ colors.brand_soft }};color:{{ colors.brand }};border-radius:999px;padding:2px 9px;letter-spacing:1px;">{{ card.badge }}</span>{% endif %}</div>
+    <div class="ic-title" style="margin-top:4px;font-family:'Bebas Neue',Impact,sans-serif;font-size:34px;line-height:1.05;letter-spacing:.5px;color:{{ colors.ink }};"><a href="{{ card.url }}" style="color:{{ colors.ink }};text-decoration:none;">{{ card.title }}</a></div>
+    {% if card.meta %}<div style="margin-top:6px;font-size:15px;line-height:22px;color:rgba(18,23,21,.7);">{{ card.meta }}</div>{% endif %}
+    {% if card.faces %}<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;"><tr>
+      {% for face in card.faces %}<td class="ic-face" align="center" valign="top" style="padding-right:14px;width:72px;">
+        <img src="{{ face.image }}" width="60" height="60" alt="{{ face.name }}" style="display:block;width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid {{ colors.brand }};">
+        <div style="margin-top:5px;font-size:11px;line-height:14px;font-weight:600;color:{{ colors.ink }};">{{ face.name }}</div>
+      </td>{% endfor %}
+    </tr></table>{% endif %}
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;"><tr>
+      <td style="border-radius:999px;background:{{ colors.brand }};"><a href="{{ card.url }}" style="display:inline-block;padding:12px 24px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:999px;">{{ card.button }} &rarr;</a></td>
+      {% if card.price %}<td style="padding-left:14px;font-size:14px;font-weight:600;color:rgba(18,23,21,.7);">{{ card.price }}</td>{% endif %}
+    </tr></table>
+  </td></tr>
+</table>

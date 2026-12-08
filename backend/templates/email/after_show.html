@@ -1,0 +1,21 @@
+{% load showtime %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+  {% if show_image %}<tr><td style="padding:0;line-height:0;"><img src="{{ show_image }}" width="600" alt="{{ show_name }}" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></td></tr>{% endif %}
+  <tr><td class="ic-pad" style="padding:28px 32px 8px;font-size:16px;line-height:25px;color:{{ colors.ink }};">
+    <p style="margin:0 0 12px;">{{ greeting }}</p>
+    <p style="margin:0 0 20px;">{{ intro }}</p>
+    <div style="background:{{ colors.brand_soft }};border-radius:14px;padding:20px 22px;">
+      <div style="font-family:'Bebas Neue',Impact,sans-serif;font-size:30px;line-height:1.05;letter-spacing:.5px;color:{{ colors.brand }};">{% t lang "Bring a friend next time" %}</div>
+      <p style="margin:8px 0 16px;font-size:15px;line-height:22px;">{{ ask }}</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-radius:999px;background:{{ colors.brand }};">
+        <a href="{{ next_url }}" style="display:inline-block;padding:12px 24px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:999px;">{{ next_label }} &rarr;</a>
+      </td></tr></table>
+    </div>
+  </td></tr>
+  {% if cards %}<tr><td class="ic-pad" style="padding:22px 32px 0;">
+    <div style="font-family:'Bebas Neue',Impact,sans-serif;font-size:30px;line-height:1;letter-spacing:.5px;margin:0 0 14px;color:{{ colors.ink }};">{{ offers_heading }}</div>
+    {% for card in cards %}{% include "email/_card.html" %}{% endfor %}
+  </td></tr>{% endif %}
+  <tr><td class="ic-pad" style="padding:14px 32px 30px;font-size:16px;line-height:25px;color:{{ colors.ink }};">
+    <p style="margin:0;">{{ reply }}</p>
+  </td></tr>
+</table>

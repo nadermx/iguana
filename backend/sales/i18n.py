@@ -356,6 +356,16 @@ ES = {
     'Details: {0}': 'Más información: {0}',
     'Everything that is on: {0}': 'Toda la cartelera: {0}',
     'See you at the club,': 'Nos vemos en el club,',
+    # The HTML side of marketing mail (crm/email_html.py, templates/email/)
+    'Stand-up comedy in Playa del Carmen': 'Stand-up en Playa del Carmen',
+    'See you at the club': 'Nos vemos en el club',
+    'This week at the club': 'Esta semana en el club',
+    'Everything that is on': 'Toda la cartelera',
+    'Reserve a free seat': 'Reserva un lugar gratis',
+    'Get tickets': 'Compra boletos',
+    'See the show': 'Ver el show',
+    'From {0}': 'Desde {0}',
+    'Bring a friend next time': 'La próxima, trae a alguien',
     # Confirmed opt-in (crm/optin.py, templates/embed/newsletter_confirmed.html)
     'Confirm your email': 'Confirma tu correo',
     'Confirm you want our weekly email about what is on at Iguana Comedy:':

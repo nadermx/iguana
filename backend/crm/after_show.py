@@ -76,6 +76,42 @@ def body_for(order, lang=None):
     return '\n'.join(lines)
 
 
+def html_for(order, lang=None):
+    """The HTML part, inner content only: the show's poster, the same words, a button, the next shows as cards."""
+    from django.template.loader import render_to_string
+
+    from sales.sharing import offer_heading
+
+    from .email_html import BRAND, BRAND_SOFT, INK, faces, poster_for
+    from .whats_on import price_from
+
+    lang = normalize(lang or order.locale)
+    name = (order.customer_name or '').strip().split(' ')[0]
+    next_url = next_up_url(lang)
+    offers = paid_show_offers(order, 'after', lang=lang)
+    cards = [{
+        'day': o['when'], 'title': o['name'], 'image': poster_for(o['event'], lang), 'url': o['url'],
+        'price': tr(lang, 'From {0}', price_from(o['event'])) if o['price'] else '',
+        'button': tr(lang, 'Get tickets'), 'faces': faces(o['event']),
+    } for o in offers]
+    return render_to_string('email/after_show.html', {
+        'lang': lang,
+        'show_image': poster_for(order.event, lang) if order.event else '',
+        'show_name': order.event_name,
+        'greeting': tr(lang, 'Hi {0},', name) if name else tr(lang, 'Hi there,'),
+        'intro': tr(lang, 'You had a seat for {0} last night. We hope you made it, and that it was a good one.',
+                    order.event_name),
+        'ask': tr(lang, 'If you enjoyed it, tell somebody. The open mic is every week and free to reserve:'),
+        'next_url': next_url,
+        'next_label': tr(lang, 'Reserve a free seat') if OPEN_MIC_PATH[lang] in next_url
+        else tr(lang, 'Everything that is on'),
+        'offers_heading': offer_heading(order, offers, lang) if offers else '',
+        'cards': cards,
+        'reply': tr(lang, 'And if anything could have been better, just reply to this email. We read every one.'),
+        'colors': {'brand': BRAND, 'brand_soft': BRAND_SOFT, 'ink': INK},
+    })
+
+
 def contact_for(order):
     """The contact row this booking belongs to, which is what carries the unsubscribe state."""
     from crm.models import Contact
@@ -104,4 +140,4 @@ def plan(days_ago=1, now=None):
     return day, to_send, also_stamp
 
 
-__all__ = ['show_day', 'orders_for', 'next_up_url', 'subject_for', 'body_for', 'contact_for', 'plan', 'is_open_mic']
+__all__ = ['show_day', 'orders_for', 'next_up_url', 'subject_for', 'body_for', 'html_for', 'contact_for', 'plan', 'is_open_mic']

@@ -14,7 +14,7 @@ from datetime import datetime
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from crm.after_show import body_for, plan, subject_for
+from crm.after_show import body_for, html_for, plan, subject_for
 from crm.mail import marketing_recipients, send_marketing
 from sales.models import Order
 
@@ -66,7 +66,8 @@ class Command(BaseCommand):
         sent, skipped = send_marketing(
             lambda lang, contact=None: subject_for(lang),
             lambda lang, contact: body_for(by_email[contact.email.lower()], lang),
-            contacts, rate=opts['rate'])
+            contacts, rate=opts['rate'],
+            html=lambda lang, contact: html_for(by_email[contact.email.lower()], lang))
 
         stamped = timezone.now()
         ids = [order.id for order, _ in to_send] + [order.id for order in also_stamp]

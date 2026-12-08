@@ -9,7 +9,7 @@ import logging
 import time
 
 from django.conf import settings
-from django.core.mail import EmailMessage, get_connection
+from django.core.mail import EmailMultiAlternatives, get_connection
 from django.utils import timezone
 
 from sales.i18n import normalize, tr
@@ -65,11 +65,30 @@ def _resolve(value, lang, contact):
     return tr(lang, value)
 
 
-def send_marketing(subject, body, contacts, dry_run=False, campaign=None, rate=0.0):
+def html_part(text, html, lang, contact):
+    """The HTML alternative: the caller's own design when it gives one, else the text in the club's frame.
+
+    The logo, the footer and the unsubscribe link are added here, never by the caller, so an HTML part cannot
+    leave without them. A failure to build it costs the reader the pictures, not the mail: the text still goes.
+    """
+    from . import email_html
+
+    try:
+        inner = _resolve(html, lang, contact) if html is not None else email_html.from_text(text, lang)
+        return email_html.page(inner, lang, contact.email, preheader=email_html.preheader_from(text))
+    except Exception:  # noqa: BLE001 - the text part is the mail; the HTML is the dressing
+        logger.warning('could not build the HTML part for contact %s', contact.pk, exc_info=True)
+        return ''
+
+
+def send_marketing(subject, body, contacts, dry_run=False, campaign=None, rate=0.0, html=None):
     """Send one message to many contacts, each in their own language, one email per person.
 
     Returns (sent, skipped). A per-person send is slower than one big BCC, but it is what lets the footer and the
     List-Unsubscribe header name that person's own link, which is what Gmail's one-click button needs.
+
+    `html`, like `body`, is a string or a callable of (lang, contact) giving the mail's inner HTML; without it the
+    text is set in the club's frame (logo, links, footer). Every message carries both parts.
 
     `campaign` records who it actually went to, so a second run can tell. `rate` puts a pause between messages:
     this box delivers its own mail and a few hundred at once is a spike worth flattening.
@@ -90,9 +109,10 @@ def send_marketing(subject, body, contacts, dry_run=False, campaign=None, rate=0
     connection = get_connection(fail_silently=True)
     for index, contact in enumerate(recipients):
         lang = reader_language(contact)
-        message = EmailMessage(
+        text = _resolve(body, lang, contact)
+        message = EmailMultiAlternatives(
             subject=_resolve(subject, lang, contact),
-            body=with_footer(_resolve(body, lang, contact), contact.email, lang),
+            body=with_footer(text, contact.email, lang),
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[contact.email],
             # A newsletter people cannot reply to is a newsletter that loses the reply. Receipts keep no-reply.
@@ -100,6 +120,9 @@ def send_marketing(subject, body, contacts, dry_run=False, campaign=None, rate=0
             headers=bulk_headers(contact.email),
             connection=connection,
         )
+        rich = html_part(text, html, lang, contact)
+        if rich:
+            message.attach_alternative(rich, 'text/html')
         # A malformed stored address ("name@gmail .com") makes Django's SMTP backend raise ValueError (or
         # IndexError) while preparing the envelope, OUTSIDE the SMTPException that fail_silently covers. From
         # 9 to 30 Nov 2026 one such address ended the weekly mail about 340 people into a list of about 1,280,

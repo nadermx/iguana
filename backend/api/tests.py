@@ -662,8 +662,8 @@ class TranslationTests(TestCase):
             (('api', 'sales', 'crm'), '*.py', r"\btr\(\s*\w+\s*,\s*'((?:[^'\\]|\\.)+)'"),
             (('api', 'sales'), '*.py', r"CheckoutError\(\s*'((?:[^'\\]|\\.)+)'"),
             (('api',), '*.py', r"\berror\(\s*'((?:[^'\\]|\\.)+)'"),
-            (('templates/embed',), '*.html', r'\{% t \w+ "([^"]+)"'),
-            (('templates/embed',), '*.html', r"\{% t \w+ '([^']+)'"),
+            (('templates/embed', 'templates/email'), '*.html', r'\{% t \w+ "([^"]+)"'),
+            (('templates/embed', 'templates/email'), '*.html', r"\{% t \w+ '([^']+)'"),
         ]
         found = set(CHECKOUT_JS_STRINGS)
         for folders, glob, pattern in patterns:
@@ -5107,3 +5107,118 @@ class MenuFeedbackTests(ApiTestCase):
     def test_other_forms_still_need_an_email(self):
         res = self.api('post', '/api/public/v1/endpoints/contact/submit', {'email': '', 'fields': {'message': 'hi there'}})
         self.assertEqual(res.status_code, 400)
+
+
+class MarketingHtmlTests(ApiTestCase):
+    """Marketing mail carries an HTML part in the club's look: logo, posters, faces, and always the unsubscribe."""
+
+    def setUp(self):
+        self.mic = Event.objects.create(
+            name='Open Mic Night in English', name_es='Open Mic en Inglés', slug='mic-en-html', status=Event.ACTIVE,
+            venue=self.venue, language='en', currency='mxn', tags=['open-mic'], doors_open='20:00',
+            show_time='21:00', date=timezone.now() + timedelta(days=1), image_url='/media/events/mic-16x9.jpg',
+            image_url_es='/media/events/mic-es-16x9.jpg')
+        TicketType.objects.create(event=self.mic, name='Free reserved seat', price_cents=0, capacity=80)
+        self.show = Event.objects.create(
+            name='Headliner Night', slug='headliner-html', status=Event.ACTIVE, venue=self.venue, language='en',
+            currency='mxn', show_time='20:30', date=timezone.now() + timedelta(days=3),
+            image_url='/media/events/headliner-16x9.jpg')
+        TicketType.objects.create(event=self.show, name='General', price_cents=30000, capacity=80)
+
+    def parts(self, message):
+        self.assertEqual(len(message.alternatives), 1)
+        content, mimetype = message.alternatives[0]
+        self.assertEqual(mimetype, 'text/html')
+        return content
+
+    def test_the_weekly_mail_has_logo_posters_and_the_same_links(self):
+        from crm.mail import send_marketing
+        from crm.unsubscribe import unsubscribe_url
+        from crm.whats_on import body, html, subject, week_events
+
+        reader = Contact.objects.create(email='lectora@example.com', subscribed=True, locale='es')
+        events = week_events()
+        send_marketing(lambda lang, c=None: subject(events, lang), lambda lang, c: body(events, c), [reader],
+                       html=lambda lang, c: html(events, c))
+        message = mail.outbox[-1]
+        page = self.parts(message)
+        self.assertIn('/media/logo-hero.png', page)
+        self.assertIn('/media/events/mic-es-16x9.jpg', page)        # the Spanish poster for a Spanish reader
+        self.assertIn('/media/events/headliner-16x9.jpg', page)
+        self.assertIn(unsubscribe_url(reader.email), page)
+        self.assertIn('Esta semana en el club', page)
+        self.assertNotIn('This week at the club', page)
+        self.assertIn('Desde 300 MXN', page)
+        # Every link in the HTML is one the text part also carries, so both parts send people to the same place.
+        text_links = set(re.findall(r'https?://\S+', message.body))
+        for link in re.findall(r'<a href="(https?://[^"]+)"', page):
+            if '/media/' in link or link.rstrip('/').endswith(('/es', '/en')):
+                continue
+            self.assertIn(link.replace('&amp;', '&'), text_links)
+
+    def test_a_plain_newsletter_is_framed_with_links_made_clickable(self):
+        from crm.mail import send_marketing
+
+        reader = Contact.objects.create(email='reader@example.com', subscribed=True, locale='en')
+        send_marketing('New shows', 'Big news.\n\nTickets: https://iguanacomedy.com/en/events/x/ <b>', [reader])
+        page = self.parts(mail.outbox[-1])
+        self.assertIn('<a href="https://iguanacomedy.com/en/events/x/"', page)
+        self.assertIn('&lt;b&gt;', page)                              # the text is escaped, never trusted as HTML
+        self.assertIn('/unsubscribe/', page)
+        self.assertIn('/media/og-default-en.jpg', page)
+
+    def test_a_broken_html_part_still_sends_the_text(self):
+        from crm.mail import send_marketing
+
+        reader = Contact.objects.create(email='reader2@example.com', subscribed=True)
+
+        def broken(lang, contact):
+            raise RuntimeError('template blew up')
+
+        sent, _ = send_marketing('Hi', 'Plain words.', [reader], html=broken)
+        self.assertEqual(sent, 1)
+        self.assertEqual(mail.outbox[-1].alternatives, [])
+        self.assertIn('Plain words.', mail.outbox[-1].body)
+
+    def test_headshots_are_cropped_square_once(self):
+        import shutil
+        import subprocess
+        import tempfile
+
+        from crm import email_html
+
+        if not shutil.which('ffmpeg'):
+            self.skipTest('no ffmpeg')
+        with tempfile.TemporaryDirectory() as media, override_settings(MEDIA_ROOT=pathlib.Path(media)):
+            (pathlib.Path(media) / 'artists').mkdir()
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=red:s=300x500', '-frames:v',
+                            '1', f'{media}/artists/tall.jpg'], check=True)
+            email_html.face_thumb.cache_clear()
+            url = email_html.face_thumb('/media/artists/tall.jpg')
+            self.assertIn('/media/email-faces/', url)
+            made = list((pathlib.Path(media) / 'email-faces').glob('*.jpg'))
+            self.assertEqual(len(made), 1)
+            size = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0',
+                                   str(made[0])], capture_output=True, text=True).stdout.strip()
+            self.assertEqual(size, '120,120')
+            self.assertEqual(email_html.face_thumb('/media/artists/missing.jpg'), '')
+            self.assertEqual(email_html.face_thumb('https://elsewhere.example/a.jpg'), '')
+            email_html.face_thumb.cache_clear()
+
+    def test_the_morning_after_note_shows_the_poster(self):
+        from django.core.management import call_command
+        from io import StringIO
+
+        last = Event.objects.create(name='Last Night Show', slug='last-night-html', status=Event.ACTIVE,
+                                    venue=self.venue, language='en', currency='mxn',
+                                    date=timezone.now() - timedelta(days=1), image_url='/media/events/last.jpg')
+        contact = Contact.objects.create(email='ana@example.com', locale='en')
+        Order.objects.create(event=last, event_name=last.name, customer_email=contact.email, customer_name='Ana',
+                             contact=contact, locale='en', currency='mxn', status=Order.COMPLETED,
+                             completed_at=timezone.now())
+        mail.outbox = []
+        call_command('send_after_show', send=True, stdout=StringIO())
+        page = self.parts(mail.outbox[-1])
+        self.assertIn('/media/events/last.jpg', page)
+        self.assertIn('Bring a friend next time', page)
+        self.assertIn('/media/events/headliner-16x9.jpg', page)       # the next paid show, as a card
