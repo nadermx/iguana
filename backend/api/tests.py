@@ -953,6 +953,53 @@ class TikTokEventsTests(ApiTestCase):
             tiktok_events._post = original
         self.assertEqual(Order.objects.get(pk=start['orderId']).status, Order.COMPLETED)
 
+    def test_a_free_seat_is_a_registration_not_a_zero_payment(self):
+        from sales import ad_reporting
+
+        order = Order.objects.create(event=self.event, event_name=self.event.name, customer_email='ada@example.com',
+                                     currency='mxn', status=Order.COMPLETED, completed_at=timezone.now(),
+                                     total_amount_cents=0)
+        with patch.object(ad_reporting.tiktok_events, 'send') as send, patch.object(ad_reporting.meta_capi, 'send'):
+            ad_reporting.report_purchase(order)
+        name, kwargs = send.call_args[0][0], send.call_args[1]
+        self.assertEqual(name, 'CompleteRegistration')
+        self.assertEqual(kwargs['event_id'], f'registration-{order.id}')
+        self.assertNotIn('value', kwargs['properties'])
+
+    @override_settings(TIKTOK_PIXEL_ID='PX', TIKTOK_EVENTS_TOKEN='tok')
+    def test_a_timeout_is_retried_once_and_acceptance_is_logged(self):
+        import io as _io
+        from crm import tiktok_events
+
+        calls = []
+
+        def urlopen(request, timeout):
+            calls.append(1)
+            if len(calls) == 1:
+                raise TimeoutError('The read operation timed out')
+            return _io.BytesIO(b'{"code": 0, "message": "OK"}')
+
+        with patch('crm.tiktok_events.urllib.request.urlopen', urlopen), patch.object(tiktok_events, 'RETRY_AFTER', 0), \
+                self.assertLogs('crm.tiktok_events', 'INFO') as logs:
+            tiktok_events._post({'event': 'CompletePayment', 'event_id': 'purchase-1', 'event_time': 1, 'user': {}})
+        self.assertEqual(len(calls), 2)
+        self.assertIn('accepted CompletePayment purchase-1', logs.output[-1])
+
+    @override_settings(TIKTOK_PIXEL_ID='PX', TIKTOK_EVENTS_TOKEN='tok')
+    def test_a_refusal_is_not_retried(self):
+        from crm import tiktok_events
+
+        calls = []
+
+        def urlopen(request, timeout):
+            calls.append(1)
+            import io as _io
+            return _io.BytesIO(b'{"code": 40105, "message": "Access token is incorrect"}')
+
+        with patch('crm.tiktok_events.urllib.request.urlopen', urlopen), self.assertLogs('crm.tiktok_events', 'WARNING'):
+            tiktok_events._post({'event': 'CompletePayment', 'event_id': 'x', 'event_time': 1, 'user': {}})
+        self.assertEqual(len(calls), 1)
+
     def test_nothing_is_sent_when_tiktok_is_not_configured(self):
         from crm import tiktok_events
 

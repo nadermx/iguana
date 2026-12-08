@@ -50,3 +50,34 @@ token, never copy them into the repo.
 - The paid-show autopilot (`crm/show_ads.py`) on TikTok as it runs on Meta.
 - Campaigns for shows, only when the owner asks; ad links always carry `utm_source=tiktok`.
 - The ad account had no payment method when it was made; check before planning any spend.
+
+## Health check, 2026-12-08
+
+What was checked, and how, so the next check can repeat it.
+
+- **Browser.** On the live Cornfields page opened with `?ttclid=TESTCLICK123&utm_source=tiktok` (Playwright, every
+  POST to analytics.tiktok.com answered locally so nothing reached TikTok), pixel `DB8MPFRC77UAEK318EU0` loaded and
+  fired `LandingPageView`, `Pageview`, `ViewContent` (content id, name, value, currency) and `EngagedSession`, each
+  carrying the ttclid, and set `_ttp` and `ttclid` cookies. Of the 95 orders in the 7 days before, 89 carried `_ttp`
+  in `attribution` (k.js), so the browser id reaches the server. None carried a `ttclid`: no TikTok ads ran.
+- **Token.** Proved without recording an event: `event/track` with `data: []` answers `40002` ("Number of events
+  must be between 1 and 1000") for our token and `40105` ("Access token is incorrect or has been revoked") for a
+  fake one, so TikTok accepts the token before it looks at the data. TikTok answered in 0.17 s from the VPS.
+  `TIKTOK_TEST_EVENT_CODE` is not set; to send a real test event, take a code from Events Manager > the pixel >
+  Test events, put it in config.py, and remove it after (while set, EVERY event goes to the test tab only).
+- **Server events.** A paid order sends `CompletePayment` with `value` (what was charged online), `currency`
+  (`MXN`) and `event_id` `purchase-<order id>`; checkout sends `InitiateCheckout` (`ic-<key>`) and `AddPaymentInfo`
+  (`api-<order id>`). The browser pixel sends none of these, so there is no browser twin to deduplicate against:
+  one sender per event, as with Meta. The event_id still makes a retried send safe.
+
+Changed that day:
+- **A free seat (open mic) is now `CompleteRegistration`** (`registration-<order id>`, no value), not a
+  `CompletePayment` at 0: 90 of 95 completed orders that week were free, and a purchase-optimised TikTok ad set
+  would have learned to find free-seat bookers (Meta's lesson, `docs/meta-ads.md`). Meta still gets `Purchase`
+  for free seats, because the open mic ad sets optimise on it.
+- **One retry** after 5 s on a timeout or a 5xx. Every failure in the logs (four timed-out handshakes or reads, one
+  503) was transient; a refusal (non-zero `code`, 4xx) is not retried.
+- **"accepted" is logged.** The root logger is WARNING, so the INFO line never showed; `crm.tiktok_events` and
+  `crm.meta_capi` now log at INFO. Look in `/var/log/iguana/api.err.log` (gunicorn's stderr):
+  `grep -c "TikTok Events API accepted" /var/log/iguana/api.err.log`.
+Tests: `api.tests.TikTokEventsTests`.

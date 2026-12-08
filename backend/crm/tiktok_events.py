@@ -23,6 +23,7 @@ log = logging.getLogger(__name__)
 
 URL = 'https://business-api.tiktok.com/open_api/v1.3/event/track/'
 TIMEOUT = 10
+RETRY_AFTER = 5
 
 _warned = {'off': False}
 
@@ -72,18 +73,28 @@ def _post(event):
     request = urllib.request.Request(
         URL, data=json.dumps(body).encode(), method='POST',
         headers={'Access-Token': getattr(settings, 'TIKTOK_EVENTS_TOKEN', ''), 'Content-Type': 'application/json'})
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-            result = json.load(response)
-        # TikTok answers 200 with a non-zero `code` when it refuses an event, so the status alone proves nothing.
-        if result.get('code') == 0:
-            log.info('TikTok Events API accepted %s', event['event'])
-        else:
-            log.warning('TikTok Events API refused %s: %s', event['event'], str(result)[:300])
-    except urllib.error.HTTPError as exc:
-        log.warning('TikTok Events API %s for %s: %s', exc.code, event['event'], exc.read().decode(errors='replace')[:300])
-    except Exception as exc:  # noqa: BLE001 - a booking must never fail because TikTok did
-        log.warning('TikTok Events API send failed for %s: %s', event['event'], exc)
+    # One retry for what is TikTok's or the network's fault (timeouts, 5xx): every failure in the logs up to
+    # 2026-12-08 was a timed-out handshake or a 503, and each one was a sale TikTok never heard about.
+    for attempt in (1, 2):
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+                result = json.load(response)
+            # TikTok answers 200 with a non-zero `code` when it refuses an event, so the status alone proves nothing.
+            if result.get('code') == 0:
+                log.info('TikTok Events API accepted %s %s', event['event'], event['event_id'])
+            else:
+                log.warning('TikTok Events API refused %s: %s', event['event'], str(result)[:300])
+            return
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode(errors='replace')[:300]
+            if exc.code < 500 or attempt == 2:
+                log.warning('TikTok Events API %s for %s: %s', exc.code, event['event'], detail)
+                return
+        except Exception as exc:  # noqa: BLE001 - a booking must never fail because TikTok did
+            if attempt == 2:
+                log.warning('TikTok Events API send failed for %s: %s', event['event'], exc)
+                return
+        time.sleep(RETRY_AFTER)
 
 
 def send(event_name, *, event_id, user, properties=None, page_url='', event_time=None):

@@ -154,6 +154,12 @@ def report_purchase(order):
     custom = _custom(order)
     meta_capi.send('Purchase', event_id=f'purchase-{order.id}', user=_user(order), custom=custom,
                    source_url=_source_url(order))
-    # TikTok's standard name for a completed sale.
-    tiktok_events.send('CompletePayment', event_id=f'purchase-{order.id}', user=_tiktok_user(order),
-                       properties=_tiktok_properties(custom), page_url=_source_url(order))
+    # TikTok's standard name for a completed sale. A free seat (an open mic) is a sign-up, not a payment: sent as
+    # CompletePayment at 0 it would teach a purchase-optimised TikTok ad set to find people who book free seats,
+    # the trap Meta fell into (docs/meta-ads.md). No browser event carries either, so there is nothing to dedupe.
+    paid = custom['value'] > 0
+    tiktok_events.send('CompletePayment' if paid else 'CompleteRegistration',
+                       event_id=f'{"purchase" if paid else "registration"}-{order.id}', user=_tiktok_user(order),
+                       properties=_tiktok_properties(custom) if paid else
+                       {k: v for k, v in _tiktok_properties(custom).items() if k in ('content_type', 'contents')},
+                       page_url=_source_url(order))

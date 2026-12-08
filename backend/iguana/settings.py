@@ -165,4 +165,6 @@ LOGGING = {
     'disable_existing_loggers': False,
     'handlers': {'console': {'class': 'logging.StreamHandler'}},
     'root': {'handlers': ['console'], 'level': 'WARNING'},
+    # The ad platforms' "accepted" lines are INFO: without them a quiet log cannot tell working from silent.
+    'loggers': {name: {'level': 'INFO'} for name in ('crm.tiktok_events', 'crm.meta_capi')},
 }
