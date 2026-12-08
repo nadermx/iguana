@@ -292,7 +292,9 @@ app (token via `scripts/tiktok-auth.py`) in **`docs/tiktok.md`**. **Google Ads e
 `AW-18621389344`, `docs/google-ads.md`): tracking only, reported from the BROWSER on the order page
 (`sales/google_ads.py`, once per fresh order), no campaigns yet. **API access to Google Ads, YouTube and the
 Business Profile (Maps) is `docs/google.md`**: credentials, IDs, and what is pending (refresh token via
-`scripts/google-auth.py`, Ads developer token, Business Profile quota). Operator scripts read `~/.credentials/meta/iguanacomedy/token`;
+`scripts/google-auth.py`, waiting on a new passkey on hello@ until about 9 to 14 Dec; Business Profile quota). Ads API
+access is a Cloud-console setting now, not a developer token: project `iguana-comedy-api` has **Explorer** access
+(2,880 ops/day on real accounts) since 2026-12-07, via manager account 358-252-6660. Operator scripts read `~/.credentials/meta/iguanacomedy/token`;
 ad account `act_178760798664478`, pixel `2122037578734069`. Always:
 
 - **The goal is full nights: 80 reservations on an open mic, 80 on a paid show.** An underfilled night with a live
