@@ -37,6 +37,9 @@ about the dev box, ansible and `~/.credentials`, read the "On this server" secti
   at `https://iguanacomedy.com/media/site/<name>.mp4`. Point the event, poster or page at that URL (an event's
   image is set through `iguana-manage shell`). Deploys never delete `backend/media` and the nightly backup
   includes it. This is the one exception to "never edit /home/www/iguana".
+  Name images in plain lowercase ASCII with dashes (`el-guero-cocom-2026-12-12-4x5.jpg`), as JPEG, PNG or WebP:
+  the site shows smaller copies made by nginx (`/img/<width>/media/...`), and a name with spaces, accents or
+  other characters falls back to the full-size file, which makes pages slow on phones.
 - Backups: nightly to `/var/backups/iguana/` (verified by a restore test), plus a dump before every deploy in
   `/var/backups/iguana/predeploy/`. Restore notes are in CLAUDE.md under Backups.
 - Infrastructure (nginx, supervisor programs, cron, config.py values, mail) is managed by ansible from the
