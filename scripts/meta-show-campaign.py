@@ -327,8 +327,11 @@ SHOWS['brian'] = {
     'interests': SHOWS['guero']['interests'],
     'age': SHOWS['guero']['age'],
     'placements': SHOWS['guero']['placements'],
-    # The owner's flyer (the page's v2 image, 3 Dec). No clips were supplied.
-    'videos': [],
+    # The owner's flyer (the page's v2 image, 3 Dec), and from 8 Dec the owner's two cuts (21s Pur de Patos, 36s
+    # with the flyer at the end), each "Stand Up en Playa!", "Domingo 13 de Diciembre", "Iguana Comedy Club",
+    # "Calle 6 norte av 20 y 25", "Dale click para tus boletos". No price, no phone on screen. Added straight to the
+    # running ad set, so the flyer ad did not go back through review.
+    'videos': ['brian-lara-1-9x16.mp4', 'brian-lara-2-9x16.mp4'],
     'image': 'brian-lara-flyer-4x5.jpg',
     'story_image': 'brian-lara-flyer-9x16-safe.jpg',
     'copy': {
