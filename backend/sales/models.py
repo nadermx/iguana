@@ -39,6 +39,9 @@ class Order(models.Model):
     follow_up_sent_at = models.DateTimeField(null=True, blank=True)
     # Stamped by `send_show_reminders` so the day-of reminder goes out once per booking.
     reminder_sent_at = models.DateTimeField(null=True, blank=True)
+    # Stamped by `send_booking_digest`, the 4-hourly summary to the club that replaced one alert per booking
+    # (owner, 2026-12-07), so every booking is reported to the club exactly once.
+    staff_notified_at = models.DateTimeField(null=True, blank=True)
     # Set when the guest gave their open mic seat back from the reminder. The order becomes CANCELLED, which is
     # what frees the seat everywhere (every count reads COMPLETED); this says it was THEIR choice, so the door
     # can say "gave their seat back" rather than "unpaid".

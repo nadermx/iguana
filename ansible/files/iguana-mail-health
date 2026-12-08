@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Watch how the big mailbox providers are treating our outgoing mail, and say so when they push back.
+
+Runs hourly from cron as root, because /var/log/mail.log is root:adm. It reads the last 24 hours of Postfix
+delivery lines and, for each provider (Gmail, Microsoft via the relay, Yahoo, everyone else), counts what was
+delivered, deferred and bounced. Never an address: domains and counts only, so the journal and the alert carry
+no customer data.
+
+It alerts (one email to ALERT_TO, at most once per 12 hours per problem) on the signs that we are losing the
+inbox, measured on this box:
+  - Gmail `4.7.28` "unusual rate of unsolicited mail": Gmail rate limiting us (first seen 2026-12-07, caused by
+    one forwarded booking alert per reservation).
+  - Gmail `5.7.1` / `5.7.26` / `5.7.27` refusals: policy or authentication (SPF, DKIM, DMARC, the Spamhaus PBL on
+    our IPv4).
+  - Microsoft `S3150` or any `5.7.x` from Outlook: their block list.
+  - A hard bounce rate over 5% (with 20 or more attempts), the number Gmail and Yahoo weigh most.
+  - More than 50 messages waiting in the queue.
+
+Every run writes /var/lib/iguana/mail-health.json (what /stats/ or a person can read) and one summary line to
+the journal: `journalctl -t iguana-mail-health`. `--print` shows the full report without alerting.
+"""
+
+import datetime as dt
+import gzip
+import json
+import os
+import re
+import subprocess
+import sys
+from collections import Counter, defaultdict
+
+LOGS = ['/var/log/mail.log.1', '/var/log/mail.log']
+STATE = '/var/lib/iguana/mail-health.json'
+ALERTED = '/var/lib/iguana/mail-health.alerted.json'
+ALERT_TO = os.environ.get('IGUANA_MAIL_ALERT', 'john@iguanacomedy.com')
+REPEAT_HOURS = 12
+WINDOW_HOURS = 24
+
+LINE = re.compile(r'^(\S+) \S+ postfix/(?:smtp|error|lmtp)\[\d+\]: (\w+): to=<[^>]*@([^>]+)>.*?'
+                  r'relay=([^,]+),.*?dsn=([\d.]+), status=(\w+)(?: \((.*)\))?')
+
+
+def provider(domain, relay):
+    d, r = domain.lower(), relay.lower()
+    if 'google' in r or d in ('gmail.com', 'googlemail.com'):
+        return 'gmail'
+    if '38.248.6.43' in r or 'outlook' in r or d.split('.')[0] in ('hotmail', 'outlook', 'live', 'msn'):
+        return 'microsoft'
+    if 'yahoo' in r or 'yahoodns' in r or d.split('.')[0] in ('yahoo', 'ymail', 'aol'):
+        return 'yahoo'
+    return 'other'
+
+
+def read_lines():
+    for path in LOGS:
+        for candidate in (path, path + '.gz'):
+            if os.path.exists(candidate):
+                opener = gzip.open if candidate.endswith('.gz') else open
+                with opener(candidate, 'rt', errors='replace') as handle:
+                    yield from handle
+                break
+
+
+def collect(now):
+    since = now - dt.timedelta(hours=WINDOW_HOURS)
+    recent = now - dt.timedelta(hours=4)
+    stats = defaultdict(Counter)
+    codes = defaultdict(Counter)
+    flags = Counter()
+    for line in read_lines():
+        match = LINE.match(line)
+        if not match:
+            continue
+        stamp, _qid, domain, relay, dsn, status, reason = match.groups()
+        if relay.startswith(('local', 'private/', '127.0.0.1', '[127.0.0.1]')):
+            continue
+        try:
+            when = dt.datetime.fromisoformat(stamp)
+        except ValueError:
+            continue
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=dt.timezone.utc)
+        if when < since:
+            continue
+        who = provider(domain, relay)
+        stats[who][status] += 1
+        if status != 'sent':
+            codes[who][dsn] += 1
+        reason = reason or ''
+        fresh = when >= recent
+        if who == 'gmail' and '4.7.28' in reason and fresh:
+            flags['gmail_rate_limited'] += 1
+        if who == 'gmail' and re.search(r'\b5\.7\.(1|26|27)\b', reason) and fresh:
+            flags['gmail_refused_policy'] += 1
+        if who == 'microsoft' and ('S3150' in reason or dsn.startswith('5.7')) and fresh:
+            flags['microsoft_blocked'] += 1
+    return stats, codes, flags
+
+
+def queue_size():
+    try:
+        out = subprocess.run(['postqueue', '-j'], capture_output=True, text=True, timeout=60).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return sum(1 for line in out.splitlines() if line.strip())
+
+
+def problems(stats, flags, queued):
+    found = {}
+    if flags['gmail_rate_limited']:
+        found['gmail_rate_limited'] = (f'Gmail rate limited us {flags["gmail_rate_limited"]} time(s) in the last 4 '
+                                       'hours (421 4.7.28, "unusual rate of unsolicited mail").')
+    if flags['gmail_refused_policy']:
+        found['gmail_refused_policy'] = (f'Gmail refused {flags["gmail_refused_policy"]} message(s) on policy in the '
+                                         'last 4 hours (5.7.1/5.7.26/5.7.27: authentication or our IPv4 listing).')
+    if flags['microsoft_blocked']:
+        found['microsoft_blocked'] = (f'Microsoft refused {flags["microsoft_blocked"]} message(s) in the last 4 hours '
+                                      '(S3150 or 5.7.x). Outlook mail is meant to leave through the relay.')
+    sent = sum(c['sent'] for c in stats.values())
+    bounced = sum(c['bounced'] for c in stats.values())
+    if sent + bounced >= 20 and bounced / (sent + bounced) > 0.05:
+        found['bounce_rate'] = (f'Hard bounce rate {bounced / (sent + bounced):.0%} over the last {WINDOW_HOURS} '
+                                f'hours ({bounced} of {sent + bounced}).')
+    if queued is not None and queued > 50:
+        found['queue'] = f'{queued} messages are waiting in the Postfix queue.'
+    return found
+
+
+def report(stats, codes, queued):
+    lines = [f'Last {WINDOW_HOURS} hours of outgoing mail, by provider:']
+    for who in ('gmail', 'microsoft', 'yahoo', 'other'):
+        c = stats.get(who, Counter())
+        if not c:
+            continue
+        top = ', '.join(f'{k} x{n}' for k, n in codes[who].most_common(4))
+        lines.append(f'  {who:10s} sent {c["sent"]:4d}  deferred {c["deferred"]:4d}  bounced {c["bounced"]:3d}'
+                     + (f'   codes: {top}' if top else ''))
+    lines.append(f'Queue: {queued if queued is not None else "unknown"}')
+    return '\n'.join(lines)
+
+
+def main():
+    now = dt.datetime.now(dt.timezone.utc)
+    stats, codes, flags = collect(now)
+    queued = queue_size()
+    found = problems(stats, flags, queued)
+    text = report(stats, codes, queued)
+    if '--print' in sys.argv:
+        print(text)
+        print('\n'.join(found.values()) or 'No problems.')
+        return 0
+
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE, 'w') as handle:
+        json.dump({'checked_at': now.isoformat(), 'window_hours': WINDOW_HOURS, 'queue': queued,
+                   'providers': {k: dict(v) for k, v in stats.items()},
+                   'codes': {k: dict(v) for k, v in codes.items()}, 'problems': found}, handle, indent=1)
+    os.chmod(STATE, 0o644)
+
+    summary = ' '.join(f'{k}:{v["sent"]}/{v["deferred"]}/{v["bounced"]}' for k, v in sorted(stats.items()))
+    print(f'sent/deferred/bounced {summary} queue={queued} problems={",".join(found) or "none"}')
+
+    try:
+        with open(ALERTED) as handle:
+            alerted = json.load(handle)
+    except (OSError, ValueError):
+        alerted = {}
+    due = {k: v for k, v in found.items()
+           if now - dt.datetime.fromisoformat(alerted.get(k, '2000-01-01T00:00:00+00:00')) > dt.timedelta(hours=REPEAT_HOURS)}
+    if due:
+        body = '\n'.join([*due.values(), '', text, '',
+                          'Detail: journalctl -t iguana-mail-health, /var/lib/iguana/mail-health.json, '
+                          'and docs/mail.md in the repo.'])
+        message = (f'From: "Iguana Comedy server" <no-reply@iguanacomedy.com>\nTo: {ALERT_TO}\n'
+                   f'Subject: [iguana] mail delivery: {", ".join(due)}\n\n{body}\n')
+        try:
+            subprocess.run(['/usr/sbin/sendmail', '-f', 'no-reply@iguanacomedy.com', ALERT_TO],
+                           input=message, text=True, timeout=60, check=True)
+            alerted.update({k: now.isoformat() for k in due})
+            with open(ALERTED, 'w') as handle:
+                json.dump(alerted, handle)
+        except (OSError, subprocess.SubprocessError) as exc:
+            print(f'could not send the alert: {exc}')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

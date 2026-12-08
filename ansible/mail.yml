@@ -275,6 +275,19 @@
     - name: Mail reader for the local copies
       copy: {src: files/iguana-mail, dest: /usr/local/bin/iguana-mail, mode: '0755'}
 
+    # Hourly read of the mail log: how Gmail, Microsoft and Yahoo are treating us, with an email to john@ (at most
+    # every 12 hours per problem) on rate limiting, policy refusals, a bounce rate over 5% or a full queue.
+    # Root because /var/log/mail.log is root:adm. `journalctl -t iguana-mail-health`, `iguana-mail-health --print`.
+    - name: Mail delivery monitor
+      copy: {src: files/iguana-mail-health, dest: /usr/local/sbin/iguana-mail-health, mode: '0755'}
+
+    - name: Run the mail delivery monitor hourly
+      cron:
+        name: iguana mail health
+        user: root
+        minute: "17"
+        job: timeout 5m /usr/local/sbin/iguana-mail-health 2>&1 | logger -t iguana-mail-health
+
     # The reader is useless if the deploy user cannot open the mailbox, and it could not: /var/mail/inbox is
     # 0600 inbox:mail and `iguana` was in neither. /check reported the mailbox as a clean channel on
     # 2026-09-21 when it had in fact been unable to read a single message. Group-read for the `mail` group,

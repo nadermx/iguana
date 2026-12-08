@@ -1456,40 +1456,50 @@ class ReservationAlertTests(ApiTestCase):
         return self.client.post(f'/api/checkout/{self.mic.id}/start', content_type='application/json',
                                 data=json.dumps({'items': items, 'name': 'Ada Lovelace', 'email': email}))
 
-    def alert(self):
-        return next(m for m in mail.outbox if 'hello@example.com' in m.to)
+    def digest(self, send=True):
+        from io import StringIO
 
-    def test_a_free_reservation_alerts_the_club_with_what_the_door_needs(self):
+        from django.core.management import call_command
+
+        mail.outbox.clear()
+        with self.settings(NOTIFY_EMAILS=['hello@example.com']):
+            call_command('send_booking_digest', *(['--send'] if send else []), stdout=StringIO())
+        return [m for m in mail.outbox if 'hello@example.com' in m.to]
+
+    def test_a_booking_sends_no_alert_of_its_own(self):
+        """One email per booking got the forwards to Gmail rate limited (2026-12-07); the digest replaced it."""
         mail.outbox.clear()
         with self.settings(NOTIFY_EMAILS=['hello@example.com']):
             with self.captureOnCommitCallbacks(execute=True):
                 self.book({self.seat.id: 2})
-        alert = self.alert()
-        # The subject is all a phone shows, so it has to carry the count and the night.
-        self.assertIn('2 seats reserved', alert.subject)
+        self.assertEqual(sorted(sum((m.to for m in mail.outbox), [])), ['fan@example.com'])
+
+    def test_the_digest_reports_each_booking_once_with_what_the_door_needs(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.book({self.seat.id: 2})
+            self.book({self.seat.id: 1}, email='friend@example.com')
+        [alert] = self.digest()
+        self.assertIn('3 seats booked in 2 bookings', alert.subject)
         self.assertIn('Open Mic Night in Spanish', alert.subject)
         self.assertIn('fan@example.com', alert.body)
-        self.assertIn('nothing, the seat is free', alert.body)
-        self.assertIn('Total reserved for this night so far: 2', alert.body)
+        self.assertIn('friend@example.com', alert.body)
+        self.assertIn('3 reserved for the night now', alert.body)
+        self.assertEqual(self.digest(), [], 'a second run has nothing new and sends nothing')
 
-    def test_drinks_ordered_in_advance_are_named_in_the_alert(self):
-        mail.outbox.clear()
-        with self.settings(NOTIFY_EMAILS=['hello@example.com']):
-            with self.captureOnCommitCallbacks(execute=True):
-                start = self.book({self.seat.id: 1, self.drinks.id: 2}).json()
-                self.client.post(f'/api/checkout/orders/{start["orderId"]}/confirm', content_type='application/json',
-                                 data='{}')
-        alert = self.alert()
-        self.assertIn('1 seat reserved', alert.subject)
-        self.assertIn('200 MXN', alert.subject, 'the bar needs to know money came in')
+    def test_a_dry_run_stamps_nothing(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.book({self.seat.id: 1})
+        self.assertEqual(self.digest(send=False), [])
+        self.assertEqual(len(self.digest()), 1)
+
+    def test_drinks_ordered_in_advance_are_named_in_the_digest(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            start = self.book({self.seat.id: 1, self.drinks.id: 2}).json()
+            self.client.post(f'/api/checkout/orders/{start["orderId"]}/confirm', content_type='application/json',
+                             data='{}')
+        [alert] = self.digest()
+        self.assertIn('200 MXN', alert.body, 'the bar needs to know money came in')
         self.assertIn('2 x 2 drinks', alert.body)
-
-    def test_the_customer_still_gets_their_own_confirmation(self):
-        mail.outbox.clear()
-        with self.settings(NOTIFY_EMAILS=['hello@example.com']):
-            with self.captureOnCommitCallbacks(execute=True):
-                self.book({self.seat.id: 1})
-        self.assertEqual(sorted(sum((m.to for m in mail.outbox), [])), ['fan@example.com', 'hello@example.com'])
 
     def test_an_undeliverable_alert_cannot_undo_a_booking(self):
         import smtplib

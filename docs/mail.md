@@ -16,6 +16,20 @@ NOTHING and a check reported the mailbox as a clean channel.** An unread channel
 now puts `deploy_user` in `mail` and sets the boxes 0640. Reading it is what found the Stripe "acción
 requerida" thread and the performer enquiry that had waited a month.
 
+## Booking alerts became a 4-hourly digest, and a delivery monitor (2026-12-07)
+
+SRS and the ARC seal were both working, and forwards from hello@ still went to spam. About 50 of every 64
+messages reaching hello@ were our own "N seats reserved for ..." alerts, one per booking, all forwarded to the
+club's Gmail inboxes. Gmail started answering forwards with `421 4.7.28 unusual rate of unsolicited mail`, and
+the real mail forwarded with them suffered for it. The owner chose one summary every four hours:
+`send_booking_digest --send` (cron 01/05/09/13/17/21 UTC, `journalctl -t iguana-booking-digest`,
+`sales/booking_digest.py`, `Order.staff_notified_at` so each booking is reported once).
+
+`/usr/local/sbin/iguana-mail-health` (root, hourly, from `mail.yml`) reads the last 24 hours of the mail log
+per provider and emails john@ at most every 12 hours per problem: Gmail 4.7.28 rate limiting, Gmail 5.7.x
+policy refusals, Microsoft S3150, a hard bounce rate over 5%, a queue over 50. `iguana-mail-health --print`
+shows the report; every run writes `/var/lib/iguana/mail-health.json`.
+
 ## Forwards and SRS (2026-10-28)
 
 Forwarded copies to the Gmail inboxes in `mail_forwards` were landing in spam. Each forward kept its original

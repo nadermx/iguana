@@ -612,6 +612,20 @@
           timeout 20m {{ app_dir }}/backend/venv/bin/python {{ app_dir }}/backend/manage.py send_after_show
           --send 2>&1 | logger -t iguana-after-show
 
+    - name: Booking summary to the club every four hours
+      become: true
+      cron:
+        name: iguana booking digest
+        user: "{{ deploy_user }}"
+        # 01, 05, 09, 13, 17, 21 UTC: 20:00, 00:00, 04:00, 08:00, 12:00, 16:00 in Playa. One summary in place of
+        # an email per booking, which got the forwards from hello@ rate limited by Gmail (owner, 2026-12-07).
+        # Bookings are stamped once reported, so a double fire or a hand run never repeats one.
+        hour: "1,5,9,13,17,21"
+        minute: "0"
+        job: >-
+          timeout 10m {{ app_dir }}/backend/venv/bin/python {{ app_dir }}/backend/manage.py send_booking_digest
+          --send 2>&1 | logger -t iguana-booking-digest
+
     - name: Restart the site
       become: true
       command: "supervisorctl restart {{ projectname }}:{{ projectname }}-web"

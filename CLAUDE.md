@@ -375,6 +375,9 @@ Detail and evidence: **`docs/mail.md`**. `iguana-mail` on the server reads the l
   (scripted signup is blocked).
 - Checkout refuses common mail-domain typos (`gmial.com`, `hotmal.com`) and asks "did you mean"
   (`sales.services.email_typo_fix`).
+- 🚨 **The club hears about bookings in ONE summary every 4 hours** (`send_booking_digest`), never one email per
+  booking: that stream, forwarded from hello@, got us rate limited by Gmail (2026-12-07). `iguana-mail-health`
+  (root, hourly) alerts john@ on Gmail/Microsoft pushback, bounce rate or queue (`docs/mail.md`).
 - 🚨 **Only no-such-mailbox bounces unsubscribe** (5.1.x). A `5.7.1` is Gmail refusing our IPv4 (Spamhaus PBL).
 - 🚨 Postfix keeps `smtp_mx_session_limit = 1` and `smtp_balance_inet_protocols = no`; check the running master
   after a change, not just `postconf`.
