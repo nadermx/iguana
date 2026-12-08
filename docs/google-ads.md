@@ -13,10 +13,9 @@ only, no campaigns and no spend.
 ⚠ The account's time zone is **Mexico City (GMT-6), one hour behind Cancún**, because Google offered no Cancún
 option. A day in Google's reports runs 01:00 to 01:00 Playa time, so a report for "Friday" is not our Friday.
 
-⚠ Which label belongs to which action was given by Andrew and has NOT been checked in Goals > Conversions from
-here (no API access yet). If the counts in Ads look swapped (purchases showing under Reservar cita), swap the two
-defaults in `backend/iguana/settings.py`. `config.py` can also override them: `GOOGLE_ADS_ID`,
-`GOOGLE_ADS_PURCHASE_LABEL`, `GOOGLE_ADS_RESERVATION_LABEL`.
+The two labels were confirmed against the account's settings (Goals > Conversions) on 2026-12-07, as recorded in
+the credentials file (`docs/google.md`). They default in `backend/iguana/settings.py`; `config.py` can override
+`GOOGLE_ADS_ID`, `GOOGLE_ADS_PURCHASE_LABEL`, `GOOGLE_ADS_RESERVATION_LABEL`.
 
 ## How a booking reaches Google
 
@@ -48,8 +47,6 @@ Click ids surviving the redirects: `k.js` collects `gclid`, `gbraid` and `wbraid
 
 Tests: `api.tests.GoogleAdsConversionTests`.
 
-## Still to come
+## API access
 
-API access (Google Ads API and the Business Profile API, so campaigns and the Maps listing can be managed from
-here) is being set up by Andrew; credentials will arrive through `/upload/`. When they do, read the labels from
-Goals > Conversions and confirm the table above, and keep the rule from Meta: no request path calls Google.
+The Ads API, YouTube and the Business Profile, their credentials and what is still pending: `docs/google.md`.
