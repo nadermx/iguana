@@ -195,6 +195,9 @@ Postgres `iguana`. `iguanacomedy.com` is canonical (DNS on Cloudflare, records m
 pointing at Cloudflare IPs caused the old Error 1000); `iguanacomedy.mx` 301s to it; API at
 `api.iguanacomedy.com` (and `api.iguanacomedy.mx`). Admin: `https://api.iguanacomedy.com/admin/`.
 
+- **Images are resized by nginx**: `/img/<width>/media/...` (widths 320 to 1920, `image_filter`, cached 60 days in
+  `/var/cache/nginx/iguana-img`, falls back to the original on any error). Use `src/lib/sized-image.ts` for any new
+  poster or photo `<img>`, never the full `/media/` file in a card. Links prefetch on hover and touchstart.
 - `ansible/files/nginx.conf.j2` renders TLS blocks only for certificates that exist (`cert_sets`), so redeploys
   never strip HTTPS. nginx is 1.24: use `listen 443 ssl http2`, not `http2 on`.
 - 🚨 **The VM's disk is VPS.org's shared Ceph cluster.** Load climbing with 100% iowait and `D`-state processes
