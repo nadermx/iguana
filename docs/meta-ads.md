@@ -171,6 +171,24 @@ Instagram through `/media`, a `status_code` poll, then `/media_publish`. Weekly 
 `showTime` in the data, so they cannot be posted until one is set (or `--image` is passed); WebP is refused.
 Tests: `python3 -m unittest discover -s scripts/tests`.
 
+## Paid-show autopilot (2026-12-07)
+
+The owner asked for paid-show spend to be automated across Meta, TikTok and Google: sell out, and save on ad
+buys. `crm/show_ads.py` (`manage.py show_ads [--apply]`, cron at :05 and :35, `journalctl -t iguana-show-ads`)
+runs Meta today. For each upcoming paid show it finds the live ad sets of `<Name> · boletos` campaigns whose
+ads link to the show's page, and:
+- **stop**: pauses the ad set when the show is sold out (our count, promoter seats included);
+- **raise**: lifts the lifetime budget to what the rest of the run needs (x1.15) when the show is behind pace
+  AND the budget left runs out before `end_time`, never above `SHOW_AD_CAP_CENTS` (config, default 2,000 MXN)
+  or `SHOW_AD_CAPS[slug]`;
+- otherwise holds. It never resumes a paused ad set and never lowers a budget. Every action mails NOTIFY_EMAILS.
+Turn it off with `show_ads_autopilot: false` in group_vars and deploy.
+
+**Not connected yet:** Google Ads (account 647-214-7650; conversion tracking is live, `docs/google-ads.md`; the API
+waits on a manager account and a developer token, emailed to Andrew 2026-12-07, then an OAuth consent as hello@) and TikTok (no Marketing API app, only the
+dashboard login). Each plugs into `show_ads.sync` as a second spender once its API exists. Keep Google on
+Search (and later YouTube), not the Display network: it is the Audience Network problem again.
+
 ## Ad spend on /stats/ (moved from CLAUDE.md, 2026-10-23)
 
 🚨 **No request path may call Meta, and `/stats/` does not.** The ad account's rate limit clears only by

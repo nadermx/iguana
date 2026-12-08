@@ -305,6 +305,9 @@ ad account `act_178760798664478`, pixel `2122037578734069`. Always:
   The server enforces it: `manage.py ad_placements --apply` (`crm/ad_placements.py`, cron every 10 minutes,
   `journalctl -t iguana-ad-placements`) rewrites any ad set that can spend and mails NOTIFY_EMAILS when it does.
   Turn it off with `ad_placements_guard: false` in group_vars, never by editing ad sets back.
+- 🤖 **Paid-show spend is on autopilot** (`crm/show_ads.py`, every 30 min): pauses a show's ad set once sold out and
+  raises a lifetime budget up to the per-show cap (`SHOW_AD_CAP_CENTS`, default 2,000 MXN) when behind pace.
+  Meta only so far; Google and TikTok wait on API access (`docs/meta-ads.md`, "Paid-show autopilot").
 - 🚨 **Every PAID show passes `scripts/meta-show-campaign.py --show <key> preflight` before a peso is spent**, and
   optimises on custom conversion `1670646004630204` (paid checkouts), never plain InitiateCheckout.
   One `SHOWS[...]` entry per show. Its creative is read from `IGUANA_CREATIVE_DIR` (default `~/iguana-ads/creative`),

@@ -612,6 +612,18 @@
           timeout 20m {{ app_dir }}/backend/venv/bin/python {{ app_dir }}/backend/manage.py send_after_show
           --send 2>&1 | logger -t iguana-after-show
 
+    - name: Paid-show ad autopilot (stop when sold out, raise up to the cap when behind pace)
+      become: true
+      cron:
+        name: iguana paid show ads autopilot
+        disabled: "{{ not (show_ads_autopilot | default(true) | bool) }}"
+        user: "{{ deploy_user }}"
+        # Owner, 2026-12-07: automate paid-show spend to sell out and save. Rules and caps: crm/show_ads.py.
+        minute: "5,35"
+        job: >-
+          timeout 10m {{ app_dir }}/backend/venv/bin/python {{ app_dir }}/backend/manage.py show_ads
+          --apply 2>&1 | logger -t iguana-show-ads
+
     - name: Booking summary to the club every four hours
       become: true
       cron:

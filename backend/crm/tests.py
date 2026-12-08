@@ -173,3 +173,52 @@ class ComicSubmissionTests(TestCase):
         call_command('comic_submission', s.pk, '--delete', stdout=io.StringIO())
         self.assertFalse(os.path.exists(s.folder()))
         self.assertFalse(ComicFile.objects.exists())
+
+
+class ShowAdsDecideTests(TestCase):
+    """The paid-show autopilot's rules: stop when full, raise only when behind AND short, never past the cap."""
+
+    def setUp(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from catalog.models import Event
+
+        self.now = timezone.now()
+        self.event = Event(slug='show-x', name='Show X', status=Event.ACTIVE, date=self.now + timedelta(days=4))
+        start, end = self.now - timedelta(days=2), self.now + timedelta(days=2)
+        fmt = '%Y-%m-%dT%H:%M:%S%z'
+        self.adset = {'status': 'ACTIVE', 'lifetime_budget': '100000', 'start_time': start.strftime(fmt),
+                      'end_time': end.strftime(fmt)}
+
+    def decide(self, taken, spent, capacity=80, **adset):
+        from crm.show_ads import decide
+
+        room = {'capacity': capacity, 'taken': taken, 'left': capacity - taken}
+        return decide(self.event, room, {**self.adset, **adset}, spent, self.now)
+
+    def test_sold_out_stops(self):
+        self.assertEqual(self.decide(80, 50000)[0], 'stop')
+
+    def test_a_pause_is_left_alone_even_when_sold_out(self):
+        self.assertEqual(self.decide(80, 50000, status='PAUSED')[0], 'hold')
+
+    def test_on_pace_holds(self):
+        self.assertEqual(self.decide(50, 90000)[0], 'hold')      # 62% sold, half the run gone
+
+    def test_behind_but_budget_lasts_holds(self):
+        self.assertEqual(self.decide(10, 30000)[0], 'hold')      # 30k spent in 2 days, 70k left for 2 more
+
+    def test_behind_and_short_raises_to_what_the_run_needs(self):
+        action, budget, _ = self.decide(10, 90000)              # 90k spent, needs ~90k more, has 10k
+        self.assertEqual(action, 'raise')
+        self.assertAlmostEqual(budget, 193500, delta=50)          # 90k spent + the 90k the run needs * 1.15
+
+    def test_never_past_the_cap(self):
+        from django.test import override_settings
+
+        with override_settings(SHOW_AD_CAP_CENTS=100000):
+            self.assertEqual(self.decide(10, 90000)[0], 'hold')
+        with override_settings(SHOW_AD_CAPS={'show-x': 150000}):
+            self.assertEqual(self.decide(10, 90000)[1], 150000)

@@ -35,6 +35,9 @@ META_CAPI_TOKEN = getattr(config, 'META_CAPI_TOKEN', '')
 # Read-only Marketing API access, for the spend half of /stats/. A cron fetches it; no request path calls Meta.
 META_ADS_TOKEN = getattr(config, 'META_ADS_TOKEN', '')
 META_AD_ACCOUNT = getattr(config, 'META_AD_ACCOUNT', 'act_178760798664478')
+# The paid-show autopilot's ceiling per show (crm/show_ads.py), in centavos; SHOW_AD_CAPS = {slug: cents} per show.
+SHOW_AD_CAP_CENTS = getattr(config, 'SHOW_AD_CAP_CENTS', 200000)
+SHOW_AD_CAPS = getattr(config, 'SHOW_AD_CAPS', {})
 # Set only while watching Test Events in Events Manager; it keeps those events out of the real dataset.
 META_TEST_EVENT_CODE = getattr(config, 'META_TEST_EVENT_CODE', '')
 # TikTok's twin of the above (crm/tiktok_events.py). Blank means TikTok is simply not told.
