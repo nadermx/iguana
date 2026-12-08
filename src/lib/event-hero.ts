@@ -80,10 +80,16 @@ export function eventVenueMapsUrl(
   event: Pick<KintanaPublicEvent, "venue" | "city">
 ): string | null {
   const venue = event.venue;
+  // Our room opens the Iguana Comedy listing (name, reviews, directions). Bare coordinates open an unnamed dropped
+  // pin, which reads as "Maps did not find the club" (owner, 2026-12-08).
+  if (venue?.slug === HOME_VENUE_SLUG) return site.venueMapsUrl;
+  // Elsewhere search by name and address so Maps lands on the place, and use coordinates only without a name.
+  const named = [venue?.name, venue?.address, event.city].filter((part) => part?.trim()).join(", ");
+  if (venue?.name?.trim()) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(named)}`;
   if (venue?.lat != null && venue?.lng != null) {
     return `https://www.google.com/maps/search/?api=1&query=${venue.lat},${venue.lng}`;
   }
-  const query = [venue?.address, venue?.name, event.city].filter(Boolean).join(", ");
+  const query = named;
   return query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : null;
 }
 

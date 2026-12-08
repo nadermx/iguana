@@ -34,6 +34,10 @@ export default defineConfig({
         imageService: "compile",
       }),
   integrations: [react(), mdx()],
+  // Every page renders per request, so a click used to start from nothing. A same-site link now fetches its page
+  // when the pointer rests on it (or a finger touches it, Base.astro), and the click shows it from memory.
+  // Not "viewport": the home page holds ~20 show links and each one is a server render.
+  prefetch: { prefetchAll: true, defaultStrategy: "hover" },
   redirects: {
     "/venues": { status: 301, destination: "/en/locations" },
     "/venues/[...path]": { status: 301, destination: "/en/locations" },

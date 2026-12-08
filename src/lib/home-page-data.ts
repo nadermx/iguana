@@ -31,22 +31,24 @@ export async function loadHomePageData(citySlug?: string, locale?: Locale): Prom
   if (hasCredentials) {
     const client = createLocalizedKintanaClient(locale ?? "en");
 
-    try {
-      eventsPool = await client.listEvents({ limit: 40, from: todayInCancun() });
+    // Both at once: one after the other added the second request's whole time to every home page render.
+    const [events, artists] = await Promise.allSettled([
+      client.listEvents({ limit: 40, from: todayInCancun() }),
+      client.listArtists({ limit: 36 }),
+    ]);
+    if (events.status === "fulfilled") {
+      eventsPool = events.value;
       logKintanaSuccess("listEvents", eventsPool.length);
-    } catch (err) {
-      logKintanaError("listEvents", err);
+    } else {
+      logKintanaError("listEvents", events.reason);
       eventsCatalogFailed = true;
-      eventsPool = [];
     }
-
-    try {
-      artistsPool = await client.listArtists({ limit: 36 });
+    if (artists.status === "fulfilled") {
+      artistsPool = artists.value;
       logKintanaSuccess("listArtists", artistsPool.length);
-    } catch (err) {
-      logKintanaError("listArtists", err);
+    } else {
+      logKintanaError("listArtists", artists.reason);
       performersCatalogFailed = true;
-      artistsPool = [];
     }
   }
 

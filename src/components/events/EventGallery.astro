@@ -18,6 +18,7 @@ const { photos } = Astro.props;
 // Three photos read as a collage: the first tall on the left, two stacked beside it. Any other count is an even
 // grid, two across, which holds at 320px as well as on a desktop.
 const collage = photos.length === 3;
+import { sizedImage, sizedSrcset } from "../../lib/sized-image";
 ---
 
 {
@@ -36,7 +37,9 @@ const collage = photos.length === 3;
           ]}
         >
           <img
-            src={photo.url}
+            src={sizedImage(photo.url, 960)}
+            srcset={sizedSrcset(photo.url, [480, 960, 1280])}
+            sizes="(min-width: 640px) 50vw, 100vw"
             alt={photo.alt}
             width={photo.width ?? undefined}
             height={photo.height ?? undefined}

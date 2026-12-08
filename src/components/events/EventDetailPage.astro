@@ -30,6 +30,7 @@ import type { Locale } from "../../i18n/locale";
 import { isOpenMic, walkInLine } from "../../lib/open-mics";
 import { eventSchema } from "../../lib/structured-data";
 import { stillOnSale } from "../../lib/still-on-sale";
+import { sizedImage } from "../../lib/sized-image";
 
 interface Props {
   event: KintanaPublicEvent | null;
@@ -48,8 +49,10 @@ const pastLine = event && past ? pastSeatsLine(past, locale, pastFree) : null;
 // clickable list is the difference between a lost visit and a different one.
 const alsoOn = event?.status === "sold-out" || event?.status === "past" ? await stillOnSale(event.id, locale) : [];
 const onSiteCheckout = event ? eventSupportsOnSiteCheckout(event) : false;
-const posterMobileSrc = event?.imageUrlMobile?.trim() || event?.imageUrl;
-const heroPoster = event ? eventHeroImageUrl(event) : null;
+// Resized by nginx (lib/sized-image.ts). The preloads below use the same URLs, or the phone fetches two copies.
+const posterMobileSrc = sizedImage(event?.imageUrlMobile?.trim() || event?.imageUrl, 960);
+const heroPosterFull = event ? eventHeroImageUrl(event) : null;
+const heroPoster = sizedImage(heroPosterFull, 1920);
 const siteOrigin = Astro.site?.origin ?? "https://iguanacomedy.com";
 // The show itself, for Google's event listings: date, venue, price, who is on. Built from the same fields the
 // page prints, because structured data that disagrees with the page is worse than none.
@@ -74,7 +77,7 @@ const heroPreloads = [
 const socialDescription = event
   ? eventSocialDescription(event, locale, t(locale, "seo.defaultDescription"))
   : t(locale, "seo.defaultDescription");
-const socialImage = heroPoster ? absoluteMediaUrl(heroPoster, siteOrigin) : undefined;
+const socialImage = heroPosterFull ? absoluteMediaUrl(heroPosterFull, siteOrigin) : undefined;
 const dateParts = event ? formatEventHeroDateParts(event.date, locale) : null;
 const { headline, subtitle } = event ? splitEventDisplayTitle(event.name) : { headline: "", subtitle: null };
 const venueName = event ? eventVenueLabel(event) : "";
@@ -140,8 +143,12 @@ const pixelContent = event
           {
             heroPoster ? (
               <div class="absolute inset-x-0 top-0 h-full" data-hero-backdrop aria-hidden="true">
-                <img src={heroPoster} alt="" class="absolute inset-0 hidden size-full object-cover md:block" loading="eager" fetchpriority="high" />
-                <img src={posterMobileSrc ?? heroPoster} alt="" class="absolute inset-0 size-full object-cover md:hidden" loading="eager" fetchpriority="high" />
+                {/* One element, so a browser downloads one crop. Two eager <img>s, one hidden by CSS, fetched
+                    both: up to a megabyte more in front of the form on every phone. */}
+                <picture>
+                  <source media="(min-width: 768px)" srcset={heroPoster} />
+                  <img src={posterMobileSrc ?? heroPoster} alt="" class="absolute inset-0 size-full object-cover" loading="eager" fetchpriority="high" />
+                </picture>
                 {/* Even, and heavier at the bottom so the card has something to sit against. It used to be
                     darkest down the left, which is where the words were before they moved to the middle. */}
                 <div class="absolute inset-0 bg-neutral-950/60" />
@@ -436,7 +443,7 @@ const pixelContent = event
                       <div class="space-y-5">
                         <div class="flex items-center justify-center gap-4">
                           {member.imageUrl ? (
-                            <img src={member.imageUrl} alt="" class="size-20 rounded-2xl object-cover" loading="lazy" />
+                            <img src={sizedImage(member.imageUrl, 320)} alt="" class="size-20 rounded-2xl object-cover" loading="lazy" />
                           ) : null}
                           <div class="min-w-0 text-left">
                             <a
@@ -483,7 +490,7 @@ const pixelContent = event
                     <ul class="space-y-4">
                       {supporting.map((member) => (
                         <li class="flex items-center gap-4 border-b border-black/10 pb-4">
-                          {member.imageUrl ? <img src={member.imageUrl} alt="" class="size-14 rounded-2xl object-cover" loading="lazy" /> : null}
+                          {member.imageUrl ? <img src={sizedImage(member.imageUrl, 320)} alt="" class="size-14 rounded-2xl object-cover" loading="lazy" /> : null}
                           <div class="min-w-0 flex-1">
                             <a class="text-lg font-semibold text-neutral-950 hover:text-brand" href={localizePath(locale, "comedianDetail", { slug: member.slug })}>
                               {member.name}

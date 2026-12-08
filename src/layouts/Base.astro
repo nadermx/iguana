@@ -200,5 +200,20 @@ const trackerMarkup =
     <Footer locale={locale} />
 
     {trackerMarkup ? <span aria-hidden="true" class="hidden" set:html={trackerMarkup} /> : null}
+    <script>
+      // Phones never hover, so the hover prefetch (astro.config.mjs) does nothing there. Start the fetch when the
+      // finger lands instead: that is 100 to 300 ms before the click fires.
+      import { prefetch } from "astro:prefetch";
+      document.addEventListener(
+        "touchstart",
+        (event) => {
+          const link = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+          if (!link || link.target === "_blank" || link.origin !== location.origin) return;
+          if (link.pathname === location.pathname || link.hasAttribute("data-astro-prefetch-off")) return;
+          prefetch(link.href, { ignoreSlowConnection: true });
+        },
+        { passive: true, capture: true },
+      );
+    </script>
   </body>
 </html>

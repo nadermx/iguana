@@ -7,6 +7,7 @@ import { isFreeToReserve, isOpenMic, walkInNote } from "../lib/open-mics";
 import { t } from "../i18n/ui";
 import { localizePath } from "../i18n/routes";
 import type { Locale } from "../i18n/locale";
+import { sizedImage, sizedSrcset } from "../lib/sized-image";
 
 const { evt, highlightCity, featured = false, past = false, locale = "en" } = Astro.props as {
   evt: KintanaPublicEvent;
@@ -88,14 +89,18 @@ const emphasized =
           <>
             <img
               class="size-full object-cover transition duration-500 group-hover:scale-[1.03] md:hidden"
-              src={posterMobileSrc}
+              src={sizedImage(posterMobileSrc, 960)}
+              srcset={sizedSrcset(posterMobileSrc, [480, 960, 1280])}
+              sizes="100vw"
               alt=""
               loading="lazy"
               decoding="async"
             />
             <img
               class="hidden size-full object-cover transition duration-500 group-hover:scale-[1.03] md:block"
-              src={posterDesktopSrc ?? posterMobileSrc}
+              src={sizedImage(posterDesktopSrc ?? posterMobileSrc, 960)}
+              srcset={sizedSrcset(posterDesktopSrc ?? posterMobileSrc, [640, 960, 1280, 1920])}
+              sizes={featured ? "(min-width: 1024px) 60vw, 100vw" : "(min-width: 1024px) 34vw, 50vw"}
               alt=""
               loading="lazy"
               decoding="async"

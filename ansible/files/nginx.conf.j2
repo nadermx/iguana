@@ -5,6 +5,28 @@
 upstream iguana_web { server 127.0.0.1:3000; keepalive 16; }
 upstream iguana_api { server 127.0.0.1:8001; }
 
+{# Smaller copies of our images (src/lib/sized-image.ts). A localhost-only server resizes from the same two
+   trees /media/ serves; the public /img/ location caches what it returns, so each size of each file is made once.
+   Widths are a fixed list so nobody can fill the cache with arbitrary sizes. #}
+proxy_cache_path /var/cache/nginx/iguana-img levels=1:2 keys_zone=iguana_img:10m max_size=2g inactive=60d use_temp_path=off;
+server {
+    listen 127.0.0.1:8095;
+    access_log off;
+    image_filter_buffer 30M;
+    image_filter_jpeg_quality 80;
+    image_filter_webp_quality 80;
+    image_filter_interlace on;
+    location /media/ {
+        root {{ app_dir }}/dist/client;
+        try_files $uri @uploads;
+        image_filter resize $arg_w -;
+    }
+    location @uploads {
+        root {{ app_dir }}/backend;
+        image_filter resize $arg_w -;
+    }
+}
+
 {% macro clicky_locations() %}
     # ---- Clicky anti-adblock proxy (https://clicky.com/help/proxy) ----
     resolver 1.1.1.1 8.8.8.8 valid=300s;
@@ -137,6 +159,21 @@ upstream iguana_api { server 127.0.0.1:8001; }
     location @uploads {
         expires 7d;
         root {{ app_dir }}/backend;
+    }
+    location ~ "^/img/(320|480|640|960|1280|1920)(/media/[A-Za-z0-9._/-]+)$" {
+        proxy_pass http://127.0.0.1:8095$2?w=$1;
+        proxy_cache iguana_img;
+        proxy_cache_key $uri;
+        proxy_cache_valid 200 60d;
+        proxy_cache_lock on;
+        proxy_intercept_errors on;
+        {# A file the filter refuses (415) or cannot find still shows: the original, at full size. #}
+        error_page 404 415 500 502 503 504 = @img_original;
+        expires 30d;
+        add_header X-Img-Cache $upstream_cache_status;
+    }
+    location @img_original {
+        rewrite "^/img/[0-9]+(/media/.+)$" $1 last;
     }
 
     {# The pages a person is sent to, on the domain they know. A ticket link in a confirmation email, the QR a

@@ -9,6 +9,15 @@
   set_fact:
     live_certs: "{{ cert_stats.results | selectattr('stat.exists') | map(attribute='item.name') | list }}"
 
+# Resizes posters for /img/ (src/lib/sized-image.ts); without the module nginx -t refuses image_filter.
+- name: nginx image filter module
+  become: true
+  apt: {pkg: libnginx-mod-http-image-filter, state: present}
+
+- name: Resized image cache
+  become: true
+  file: {path: /var/cache/nginx/iguana-img, state: directory, owner: www-data, group: www-data, mode: "0700"}
+
 - name: nginx proxy params
   become: true
   copy: {src: files/iguana_proxy_params, dest: /etc/nginx/iguana_proxy_params, mode: "0644"}
