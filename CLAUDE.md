@@ -39,6 +39,11 @@ node tests/videos-e2e.mjs --file <video> --pin "$(cat ~/.credentials/vpsorg/igua
 # Offline tests for the operator scripts (no network)
 python3 -m unittest discover -s scripts/tests -v
 
+# Post a video (Facebook Page, Instagram Reel, YouTube); checks only until --confirm. Meta needs a public https
+# address (a /site-videos/ copy from /videos/); YouTube waits on the Google refresh token (docs/google.md)
+python3 scripts/social-video.py whoami
+python3 scripts/social-video.py post --video <https-url> --caption-file c.txt [--to ig,fb,yt] [--privacy unlisted] [--confirm]
+
 # Site (Node 20, see .node-version)
 npm install
 npm run dev                      # Astro dev server; needs .env + .dev.vars (copy the .example files)
