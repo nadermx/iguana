@@ -363,7 +363,10 @@ Detail and evidence: **`docs/mail.md`**. `iguana-mail` on the server reads the l
 - 🔑 **The weekly mail is ONE language per reader** (`crm.mail.reader_language`: contact locale, else latest booking,
   else English).
 - Marketing mail goes only through `crm.mail.send_marketing` / `send_newsletter` (dry run without `--send`), which
-  drops unsubscribed contacts and adds the footer and `List-Unsubscribe`. 🚨 Never `message.send(fail_silently=True)`
+  drops unsubscribed contacts and adds the footer and `List-Unsubscribe`.
+  Every send also carries an HTML part in the club's look (`crm/email_html.py`, `templates/email/`: logo, posters,
+  headliners' faces square-cropped by ffmpeg into `media/email-faces/`); `send_marketing` adds its frame and
+  unsubscribe, and a broken HTML part still sends the text. Pass `html=` for a designed body, else the text is framed. 🚨 Never `message.send(fail_silently=True)`
   with a connection; put it on `get_connection`.
 - 🚨 **Microsoft blocks our IP (S3150), so Outlook/Hotmail/Live mail leaves through the travel.to relay
   38.248.6.43** (`transport_maps`, list in `ansible/files/postfix_transport_microsoft`, since 2026-11-30). SPF on
