@@ -41,6 +41,11 @@ META_TEST_EVENT_CODE = getattr(config, 'META_TEST_EVENT_CODE', '')
 TIKTOK_PIXEL_ID = getattr(config, 'TIKTOK_PIXEL_ID', '')
 TIKTOK_EVENTS_TOKEN = getattr(config, 'TIKTOK_EVENTS_TOKEN', '')
 TIKTOK_TEST_EVENT_CODE = getattr(config, 'TIKTOK_TEST_EVENT_CODE', '')
+# Google Ads (account 647-214-7650, docs/google-ads.md). Public identifiers, not secrets, so they default here
+# rather than waiting on config.py. The order page fires the conversion in the browser, with enhanced conversions.
+GOOGLE_ADS_ID = getattr(config, 'GOOGLE_ADS_ID', 'AW-18621389344')
+GOOGLE_ADS_PURCHASE_LABEL = getattr(config, 'GOOGLE_ADS_PURCHASE_LABEL', 'aQ0mCKXjvscdEKC0r69F')        # Compra
+GOOGLE_ADS_RESERVATION_LABEL = getattr(config, 'GOOGLE_ADS_RESERVATION_LABEL', '5DdDCKjjvscdEKC0r69F')  # Reservar cita
 
 # DB-IP City Lite (.mmdb) for contact and order locations; see crm/geo.py. Blank or missing file = no lookups.
 GEOIP_DB = getattr(config, 'GEOIP_DB', '')

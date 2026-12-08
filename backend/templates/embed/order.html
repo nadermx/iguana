@@ -2,6 +2,29 @@
 {% load i18n showtime %}
 {% block title %}{% t lang "Your tickets · {0}" order.event_name %}{% endblock %}
 {% block head %}
+{% if google_ads_id %}
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ google_ads_id }}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', '{{ google_ads_id|escapejs }}');
+</script>
+{% if google_conversion %}{{ google_conversion|json_script:"google-conversion" }}
+<script>
+  // Once per order: sales/google_ads.py only renders this while the order is fresh, and the browser keeps the id.
+  (function () {
+    try {
+      var c = JSON.parse(document.getElementById('google-conversion').textContent);
+      if (localStorage.getItem(c.key)) return;
+      if (c.user_data && (c.user_data.email || c.user_data.phone_number)) gtag('set', 'user_data', c.user_data);
+      gtag('event', 'conversion', c.event);
+      localStorage.setItem(c.key, '1');
+    } catch (e) {}
+  })();
+</script>
+{% endif %}
+{% endif %}
 <style>
   .ticket { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; }
   .qr { width: 132px; height: 132px; background: #fff; }

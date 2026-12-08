@@ -3270,6 +3270,55 @@ class DrinksMovedOutOfCheckoutTests(ApiTestCase):
         self.assertNotIn('/menu/', page)
 
 
+class GoogleAdsConversionTests(ApiTestCase):
+    """The order page reports the booking to Google Ads from the browser, once, with enhanced conversions."""
+
+    def _order(self, cents, email='buyer@example.com', phone='+52 984 123 4567', **extra):
+        fields = dict(event=self.event, event_name=self.event.name, customer_email=email, customer_phone=phone,
+                      currency='mxn', status=Order.COMPLETED, completed_at=timezone.now(), total_amount_cents=cents)
+        fields.update(extra)
+        return Order.objects.create(**fields)
+
+    def _page(self, order):
+        return self.client.get(f'/orders/{order.public_view_token}/').content.decode()
+
+    def test_a_paid_order_is_a_purchase_with_its_value_and_id(self):
+        import json
+        import re
+
+        order = self._order(40000)
+        page = self._page(order)
+        self.assertIn('https://www.googletagmanager.com/gtag/js?id=AW-18621389344', page)
+        data = json.loads(re.search(r'id="google-conversion"[^>]*>(.*?)</script>', page, re.S).group(1))
+        self.assertEqual(data['event'], {'send_to': 'AW-18621389344/aQ0mCKXjvscdEKC0r69F', 'value': 400.0,
+                                         'currency': 'MXN', 'transaction_id': order.id})
+        self.assertEqual(data['user_data'], {'email': 'buyer@example.com', 'phone_number': '+529841234567'})
+
+    def test_a_free_reservation_is_reservar_cita(self):
+        from sales.google_ads import conversion
+
+        data = conversion(self._order(0, phone=''))
+        self.assertEqual(data['event']['send_to'], 'AW-18621389344/5DdDCKjjvscdEKC0r69F')
+        self.assertNotIn('value', data['event'])
+        self.assertEqual(data['user_data'], {'email': 'buyer@example.com'}, 'no phone, so none is invented')
+
+    def test_only_once_and_only_for_a_real_fresh_booking(self):
+        from sales.google_ads import conversion
+
+        self.assertIsNone(conversion(self._order(20000, completed_at=timezone.now() - timedelta(days=2))),
+                          'opening the tickets from the email days later is not a second sale')
+        self.assertIsNone(conversion(self._order(20000, status=Order.PENDING, completed_at=None)))
+        self.assertIsNone(conversion(self._order(20000, email='e2e-seat-1@iguanacomedy.com')))
+        page = self._page(self._order(20000))
+        self.assertIn('localStorage.getItem(c.key)', page, 'a reload does not fire it again')
+
+    def test_a_number_without_its_country_code_is_not_guessed(self):
+        from sales.google_ads import e164
+
+        self.assertEqual(e164('9841234567'), '')
+        self.assertEqual(e164('+1 (212) 555-0100'), '+12125550100')
+
+
 class WalletTests(ApiTestCase):
     """Apple Pay and Google Pay, which are the whole point of a phone-first checkout with a paid upsell."""
 

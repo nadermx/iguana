@@ -1,0 +1,25 @@
+---
+/**
+ * Google tag (Google Ads account 647-214-7650, docs/google-ads.md), on every page, loaded the same way as
+ * MetaPixel.astro: there is no consent banner on the site, so neither waits for one.
+ *
+ * It sends no conversion here. The booking is reported from the order page (backend/templates/embed/order.html),
+ * which lives on this same origin. What the tag does on the marketing pages is write `_gcl_aw` (or the
+ * gbraid/wbraid equivalents) from the ad click, and that cookie is what lets the order page's conversion be tied
+ * back to the ad. The ID is public, so it defaults here; PUBLIC_GOOGLE_ADS_ID overrides it, and "off" disables it.
+ */
+const configured = import.meta.env.PUBLIC_GOOGLE_ADS_ID?.trim();
+const tagId = configured === "off" ? "" : configured || "AW-18621389344";
+---
+
+{
+  tagId ? (
+    <>
+      <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${tagId}`} />
+      <script
+        is:inline
+        set:html={`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${JSON.stringify(tagId)});`}
+      />
+    </>
+  ) : null
+}

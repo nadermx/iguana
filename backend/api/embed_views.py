@@ -22,6 +22,7 @@ from sales.ad_reporting import report_checkout_engaged, report_payment_info_adde
 from sales.sharing import (cancel_line, is_open_mic, offer_heading, paid_show_offers, share_is_free, share_message, share_url,
                            show_up_line, whatsapp_url)
 from sales.i18n import lang_from_request, normalize, tr
+from sales.google_ads import conversion as google_conversion
 from sales.links import order_url
 from sales.reminders import can_release, release
 from sales.models import Membership, MembershipPlan, Order, Ticket
@@ -314,6 +315,9 @@ def order_page(request, token):
         # 2026-11-30): say so where they look right after booking.
         'show_up': show_up_line(lang, order.event) if is_open_mic(order.event) else '',
         'cancel_line': cancel_line(lang) if is_open_mic(order.event) else '',
+        # Google Ads hears about the booking here, in the browser, once (sales/google_ads.py).
+        'google_ads_id': settings.GOOGLE_ADS_ID,
+        'google_conversion': google_conversion(order),
     })
 
 

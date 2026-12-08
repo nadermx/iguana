@@ -12,11 +12,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
       preferenceCookie: context.cookies.get(LOCALE_PREFERENCE_COOKIE)?.value,
       acceptLanguage: context.request.headers.get("Accept-Language"),
     });
-    return context.redirect(`/${locale}/`, 302);
+    // The query rides along: an ad that lands on the bare domain carries gclid/fbclid/utm, and dropping them here
+    // loses the click before any tag has seen it.
+    return context.redirect(`/${locale}/${context.url.search}`, 302);
   }
 
   if (pathname === "/es") {
-    return context.redirect("/es/", 302);
+    return context.redirect(`/es/${context.url.search}`, 302);
   }
 
   // The menu QR codes are printed once and stuck to a table, so they carry no locale: `/menu/7/` picks a
