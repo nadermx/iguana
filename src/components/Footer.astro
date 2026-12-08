@@ -12,7 +12,8 @@ interface Props {
 const { locale } = Astro.props;
 const whatsappHref = `https://wa.me/${site.whatsappE164.replace(/\D+/g, "")}`;
 // Turn-by-turn from wherever they are, pinned to the club's own listing rather than to a text search.
-const directionsHref = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(site.venueAddress)}&destination_place_id=${site.venuePlaceId}`;
+// To the door's coordinates, not the Google listing (destination_place_id), whose pin is across the street.
+const directionsHref = `https://www.google.com/maps/dir/?api=1&destination=${site.venuePostal.latitude},${site.venuePostal.longitude}`;
 ---
 
 <footer class="border-t border-black/10 bg-ink pb-16 pt-20 text-center text-neutral-300">

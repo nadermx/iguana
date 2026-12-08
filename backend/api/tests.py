@@ -26,7 +26,7 @@ SITE = 'http://site.test'
 class ApiTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.venue = Venue.objects.create(name='Iguana Comedy', city='Playa del Carmen', address='Calle 6 Nte 189')
+        cls.venue = Venue.objects.create(name='Iguana Comedy', city='Playa del Carmen', address='Calle 6 Nte 185')
         cls.event = Event.objects.create(name='Open Mic', slug='open-mic', status=Event.ACTIVE, venue=cls.venue,
                                          date=timezone.now() + timedelta(days=7), doors_open='19:00', show_time='20:00')
         cls.ga = TicketType.objects.create(event=cls.event, name='GA', price_cents=1000, capacity=3)

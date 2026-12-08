@@ -92,10 +92,12 @@ export function eventVenueMapEmbedUrl(
   event: Pick<KintanaPublicEvent, "venue" | "city">
 ): string | null {
   const venue = event.venue;
-  // Our own room, by its Google listing, so the embed shows the business card and a click opens the club.
-  // Coordinates alone render an anonymous pin, which is what the open mic lander shipped with.
-  if (venue?.slug === HOME_VENUE_SLUG && site.venueMapsCid) {
-    return `https://maps.google.com/maps?cid=${site.venueMapsCid}&z=16&output=embed`;
+  // Our own room at OUR coordinates, not by its Google listing (cid=site.venueMapsCid): the listing's pin is
+  // across the street from the door (owner, 2026-12-07). The listing card is lost until the Business Profile
+  // pin is moved; a pin on the wrong side of the street was worse.
+  if (venue?.slug === HOME_VENUE_SLUG) {
+    const { latitude, longitude } = site.venuePostal;
+    return `https://maps.google.com/maps?q=${latitude},${longitude}&z=17&output=embed`;
   }
   if (venue?.lat != null && venue?.lng != null) {
     return `https://maps.google.com/maps?q=${venue.lat},${venue.lng}&z=15&output=embed`;
