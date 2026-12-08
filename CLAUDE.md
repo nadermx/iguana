@@ -79,7 +79,7 @@ ansible-playbook email_check.yml               # end-to-end mail verification (a
 `README.md` (rewritten 2026-10-23) is the public overview; `backend/README.md` and `docs/` are current, except
 `docs/deploy-cloudflare.md` and `docs/deploy-dokploy.md` (earlier hosting) and `docs/kintana-*.md` (the SaaS-era API
 wishlist and form-endpoint notes, useful only for the contract the backend still mimics), all kept for reference. Read the matching `docs/` page before working in that area: `deploy-history`, `mail`, `meta-ads`,
-`tiktok-ads`, `google-ads`, `google`, `open-mics`, `pos-and-staff-pages`, `comic-and-drop` (also `/videos/` and the AI clips), `chat-agent`, `checkout`, `security`. CLAUDE.md keeps the rules; the pages keep
+`tiktok`, `tiktok-ads`, `google-ads`, `google`, `open-mics`, `pos-and-staff-pages`, `comic-and-drop` (also `/videos/` and the AI clips), `chat-agent`, `checkout`, `security`. CLAUDE.md keeps the rules; the pages keep
 the history and evidence behind them.
 
 Local pairing: backend on `127.0.0.1:8000`, site on `127.0.0.1:4321` with `.env` / `.dev.vars` setting
@@ -287,7 +287,8 @@ and a new string should go through one of them rather than be written inline:
 ### Meta and TikTok ads
 
 **Read `docs/meta-ads.md` before touching a campaign** (IDs, scripts, targeting, Graph API traps, and how `/stats/`
-reports spend); TikTok is in `docs/tiktok-ads.md`. **Google Ads exists since 2026-12-07** (account 647-214-7650, tag
+reports spend); TikTok tracking is in `docs/tiktok-ads.md`, and its accounts, IDs and the pending Marketing API
+app (token via `scripts/tiktok-auth.py`) in **`docs/tiktok.md`**. **Google Ads exists since 2026-12-07** (account 647-214-7650, tag
 `AW-18621389344`, `docs/google-ads.md`): tracking only, reported from the BROWSER on the order page
 (`sales/google_ads.py`, once per fresh order), no campaigns yet. **API access to Google Ads, YouTube and the
 Business Profile (Maps) is `docs/google.md`**: credentials, IDs, and what is pending (refresh token via

@@ -1,6 +1,6 @@
 # TikTok ads
 
-Moved out of CLAUDE.md on 2026-10-23.
+Moved out of CLAUDE.md on 2026-10-23. The Business Center, the API app and its pending token: `docs/tiktok.md`.
 
 ## TikTok ads (set up 2026-10-15)
 
