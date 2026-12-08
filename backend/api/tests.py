@@ -5374,11 +5374,15 @@ class OpenMicStoryTests(ApiTestCase):
 
     def test_spanish_night_in_spanish(self):
         lines = self.lines()
-        self.assertEqual(lines[0], 'HOY · 9 P. M.')
-        self.assertIn('Puertas 8 p. m.', lines)
+        self.assertEqual(lines[:3], ['OPEN MIC EN ESPAÑOL', 'HOY · 9 P. M.', 'Puertas 8 p. m. · Calle 6 Nte 185'])
         self.assertIn('Reserva tu lugar gratis en', lines)
         self.mic.language = 'en'
-        self.assertEqual(self.lines()[0], 'TONIGHT · 9 PM')
+        self.assertEqual(self.lines()[:2], ['OPEN MIC IN ENGLISH', 'TONIGHT · 9 PM'])
+
+    def test_story_is_our_room_not_a_poster(self):
+        from crm.open_mic_stories import club_photo
+
+        self.assertEqual(club_photo()[0].name, 'brand-moment.webp')
 
     def test_sold_out_says_so_without_a_number(self):
         self.mic.status = Event.SOLD_OUT

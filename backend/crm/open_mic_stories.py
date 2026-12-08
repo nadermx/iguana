@@ -1,13 +1,15 @@
 """An Instagram and Facebook story on the day of every open mic (owner, 2026-12-08).
 
 `manage.py post_open_mic_stories` runs at noon Playa time from cron. It finds tonight's open mic (by the `open-mic`
-tag, any series, ACTIVE or SOLD_OUT; a DRAFT or CANCELLED night gets nothing), draws a 1080x1920 story from that
-night's own poster with ffmpeg, and posts it to the Page's story and the Instagram story in the NIGHT's language.
+tag, any series, ACTIVE or SOLD_OUT; a DRAFT or CANCELLED night gets nothing), draws a 1080x1920 story with ffmpeg, and posts it to the Page's story and the Instagram story in the NIGHT's language.
 Nothing about the night is invented: time, doors and seats come from the event and `sales.demand`, and a sold out
 night says AGOTADO with the walk-in line, never a number (CLAUDE.md, open mics).
 
 Stories take no clickable link through the API, so the address is written on the image. Each platform is posted
 once per night: `/var/lib/iguana/open-mic-stories.json` remembers what went up, so a rerun only retries what failed.
+
+The picture is OUR room (the site's full-house photo), never a night's poster: the open mic posters were shot at an
+earlier venue, and a story that shows another room sends people to the wrong door (owner, 2026-12-08).
 """
 
 import json
@@ -35,7 +37,8 @@ log = logging.getLogger(__name__)
 PAGE_ID = '122106930026005410'          # Iguana Comedy Productions
 INSTAGRAM_ID = '17841461594533193'      # @iguanacomedy
 WIDTH, HEIGHT = 1080, 1920
-POSTER_WIDTH, POSTER_TOP = 900, 210     # clear of the story's own header; the text sits above the reply bar
+PHOTO_TOP = 170                         # under the story's own header; the text below ends above the reply bar
+LOGO_WIDTH = 340
 ASSETS = pathlib.Path(__file__).resolve().parent / 'assets'
 DISPLAY_FONT = ASSETS / 'bebas-neue-latin-400.woff'
 TEXT_FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
@@ -80,53 +83,42 @@ def story_lines(event):
     """[(text, font, size, colour)] top to bottom, in the night's language."""
     lang = normalize(event.language)
     show = _hour(event.show_time, lang) if event.show_time else ''
-    lines = [((tr(lang, 'TONIGHT') + (f' · {show}' if show else '')).upper(), 'display', 132, 'white')]
+    series = tr(lang, 'IN SPANISH' if lang == 'es' else 'IN ENGLISH')
+    lines = [(f'OPEN MIC {series}', 'display', 104, 'white'),
+             ((tr(lang, 'TONIGHT') + (f' · {show}' if show else '')).upper(), 'display', 132, YELLOW)]
+    where = 'Calle 6 Nte 185, Playa del Carmen'
     if event.doors_open:
-        lines.append((tr(lang, 'Doors {0}', _hour(event.doors_open, lang)), 'text', 38, 'white'))
-    lines.append(('Calle 6 Nte 185, Playa del Carmen', 'text', 30, '#D4D4D4'))
+        where = tr(lang, 'Doors {0}', _hour(event.doors_open, lang)) + ' · Calle 6 Nte 185'
+    lines.append((where, 'text', 36, 'white'))
     room = demand(event)
     if event.status == Event.SOLD_OUT or (room and room['left'] <= 0):
-        lines.append((tr(lang, 'SOLD OUT'), 'display', 96, YELLOW))
+        lines.append((tr(lang, 'SOLD OUT'), 'display', 84, YELLOW))
         lines += [(part, 'text', 34, 'white') for part in
                   textwrap.wrap(tr(lang, 'Come when doors open: not everyone who reserves turns up.'), 44)]
     else:
         if room and room['left'] <= max(1, min(10, room['capacity'] // 5)):
-            lines.append((tr(lang, 'Only {0} seats left', room['left']).upper(), 'display', 84, YELLOW))
+            lines.append((tr(lang, 'Only {0} seats left', room['left']).upper(), 'display', 72, 'white'))
         lines.append((tr(lang, 'Reserve your free seat at'), 'text', 40, 'white'))
         lines.append(('iguanacomedy.com/open-mic', 'text', 48, YELLOW))
     return lines
 
 
-def poster_source(event):
-    """A local file or URL ffmpeg can read: the night's mobile poster in its language, else the wide one."""
-    lang = normalize(event.language)
-    for field in (('image_url_mobile_es', 'image_url_mobile') if lang == 'es' else ('image_url_mobile',)) + (
-            ('image_url_es', 'image_url') if lang == 'es' else ('image_url',)):
-        value = (getattr(event, field, '') or '').strip()
-        if not value:
-            continue
-        if value.startswith('/media/'):
-            local = pathlib.Path(settings.MEDIA_ROOT) / value[len('/media/'):]
-            if local.exists():
-                return str(local)
-        for prefix in [u.rstrip('/') + '/media/' for u in list(settings.SITE_URLS) + [settings.BACKEND_URL]]:
-            if value.startswith(prefix):
-                local = pathlib.Path(settings.MEDIA_ROOT) / value[len(prefix):]
-                if local.exists():
-                    return str(local)
-        return value
-    return None
+def club_photo():
+    """The full-house photo of our room the site shows (`public/media/brand-moment.webp`), from the live build."""
+    for root in (pathlib.Path(settings.BASE_DIR).parent / 'dist' / 'client' / 'media',
+                 pathlib.Path(settings.BASE_DIR).parent / 'public' / 'media'):
+        if (root / 'brand-moment.webp').exists():
+            return root / 'brand-moment.webp', root / 'logo-hero.png'
+    raise FileNotFoundError('brand-moment.webp is in neither dist/client/media nor public/media')
 
 
 def render(event, out_path):
     """Draw the story into `out_path` (JPEG). Raises CalledProcessError if ffmpeg refuses."""
-    source = poster_source(event)
-    if not source:
-        raise ValueError(f'event {event.id} has no poster to draw a story from')
+    photo, logo = club_photo()
     lines = story_lines(event)
     with tempfile.TemporaryDirectory() as tmp:
         # Each line through a file: drawtext's own escaping of ':' ',' and quotes is how text silently breaks.
-        draws, y = [], POSTER_TOP + int(POSTER_WIDTH * 5 / 4) + 40
+        draws, y = [], PHOTO_TOP + WIDTH + 34
         for index, (text, font, size, colour) in enumerate(lines):
             text_file = pathlib.Path(tmp) / f'{index}.txt'
             text_file.write_text(text)
@@ -136,12 +128,14 @@ def render(event, out_path):
             y += int(size * (1.02 if font == 'display' else 1.35))
         graph = (
             f'[0:v]scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,crop={WIDTH}:{HEIGHT},'
-            f'boxblur=40:2,eq=brightness=-0.32[bg];'
-            f'[0:v]scale={POSTER_WIDTH}:-2[poster];'
-            f'[bg][poster]overlay=(W-w)/2:{POSTER_TOP},' + ','.join(draws) + '[out]'
+            f'boxblur=40:2,eq=brightness=-0.38[bg];'
+            f'[0:v]scale={WIDTH}:{WIDTH}:force_original_aspect_ratio=increase,crop={WIDTH}:{WIDTH}[photo];'
+            f'[1:v]scale={LOGO_WIDTH}:-1,format=rgba,lutrgb=r=255:g=255:b=255[logo];'
+            f'[bg][photo]overlay=0:{PHOTO_TOP}[a];[a][logo]overlay=(W-w)/2:{PHOTO_TOP + 40},'
+            + ','.join(draws) + '[out]'
         )
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', source, '-filter_complex', graph, '-map', '[out]',
-                        '-frames:v', '1', '-q:v', '3', str(out_path)], check=True, timeout=120)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(photo), '-i', str(logo), '-filter_complex', graph,
+                        '-map', '[out]', '-frames:v', '1', '-q:v', '3', str(out_path)], check=True, timeout=120)
     return lines
 
 

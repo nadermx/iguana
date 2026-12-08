@@ -11,6 +11,8 @@ from urllib.parse import urlparse
 ES = {
     # Open mic stories (crm/open_mic_stories.py)
     'TONIGHT': 'HOY',
+    'IN SPANISH': 'EN ESPAÑOL',
+    'IN ENGLISH': 'EN INGLÉS',
     'Doors {0}': 'Puertas {0}',
     'SOLD OUT': 'AGOTADO',
     'Come when doors open: not everyone who reserves turns up.': 'Ven a la apertura: no todos los que reservan llegan.',
