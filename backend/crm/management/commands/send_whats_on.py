@@ -23,6 +23,7 @@ import datetime as dt
 import json
 import pathlib
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from crm.mail import marketing_recipients, reader_language, send_marketing
@@ -49,6 +50,12 @@ class Command(BaseCommand):
                             help='Seconds between messages (default 0.2), so a send does not spike the queue')
 
     def handle(self, *args, **opts):
+        hold = pathlib.Path(getattr(settings, 'NEWSLETTER_HOLD_FILE', ''))
+        if opts['send'] and str(hold) not in ('', '.') and hold.exists():
+            # The owner's pause (2026-12-07: "hold off until we've tweaked it"). A file on the server, not the
+            # crontab, because every deploy reinstalls the cron line. Delete the file to let Mondays run again.
+            raise CommandError(f'The weekly email is on hold ({hold}): {hold.read_text().strip() or "no reason given"}. '
+                               'Remove that file to send.')
         events = week_events(days=opts['days'])
         if not events:
             self.stdout.write(self.style.WARNING(

@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 from zoneinfo import ZoneInfo
 import pathlib
@@ -1092,6 +1093,22 @@ class WeeklyEmailTests(ApiTestCase):
 
         parser = Command().create_parser('manage.py', 'send_whats_on')
         self.assertIsNone(parser.parse_args([]).lede_file)
+
+    def test_the_owners_hold_stops_the_send_and_survives_a_deploy(self):
+        """Every deploy reinstalls the Monday cron line, so the pause lives in a file the command checks."""
+        import tempfile
+
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        with tempfile.NamedTemporaryFile('w', suffix='-hold') as hold:
+            hold.write('owner is changing it'); hold.flush()
+            with self.settings(NEWSLETTER_HOLD_FILE=hold.name):
+                with self.assertRaisesMessage(CommandError, 'on hold'):
+                    call_command('send_whats_on', '--send', stdout=io.StringIO())
+                mail.outbox.clear()
+                call_command('send_whats_on', stdout=io.StringIO())  # the dry run still works
+                self.assertEqual(mail.outbox, [])
 
 
 class FormSpamTests(ApiTestCase):

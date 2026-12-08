@@ -28,6 +28,8 @@ OPTIONAL_EMAIL_FORMS = getattr(config, 'OPTIONAL_EMAIL_FORMS', {'menu-feedback'}
 CHAT_ALERT_EMAILS = getattr(config, 'CHAT_ALERT_EMAILS', ['hello@iguanacomedy.com'])
 # Where a reply to a newsletter should land. Receipts and sign-in codes keep the no-reply From and no Reply-To.
 MARKETING_REPLY_TO = getattr(config, 'MARKETING_REPLY_TO', '')
+# While this file exists, `send_whats_on --send` refuses (the owner's pause). Survives deploys, unlike the crontab.
+NEWSLETTER_HOLD_FILE = getattr(config, 'NEWSLETTER_HOLD_FILE', '/var/lib/iguana/newsletter-hold')
 # Meta Conversions API: the only way Meta learns a ticket sold, since checkout is an iframe on this domain and a
 # pixel on the marketing site cannot see it. Blank means conversions simply are not reported; see crm/meta_capi.py.
 META_PIXEL_ID = getattr(config, 'META_PIXEL_ID', '')
