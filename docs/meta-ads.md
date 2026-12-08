@@ -179,7 +179,7 @@ runs Meta today. For each upcoming paid show it finds the live ad sets of `<Name
 ads link to the show's page, and:
 - **stop**: pauses the ad set when the show is sold out (our count, promoter seats included);
 - **raise**: lifts the lifetime budget to what the rest of the run needs (x1.15) when the show is behind pace
-  AND the budget left runs out before `end_time`, never above `SHOW_AD_CAP_CENTS` (config, default 2,000 MXN)
+  AND the budget left runs out before `end_time`, never above `SHOW_AD_CAP_CENTS` (3,000 MXN since 2026-12-07, `show_ad_cap_cents` in group_vars)
   or `SHOW_AD_CAPS[slug]`;
 - otherwise holds. It never resumes a paused ad set and never lowers a budget. Every action mails NOTIFY_EMAILS.
 Turn it off with `show_ads_autopilot: false` in group_vars and deploy.
