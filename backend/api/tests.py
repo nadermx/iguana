@@ -5430,6 +5430,15 @@ class OpenMicStoryTests(ApiTestCase):
         self.assertEqual(sum(1 for _, path in calls if path.endswith('/photo_stories')), 1)
         self.assertEqual(open_mic_stories.load_state()[str(self.mic.id)], {'fb': 'fbstory'})
 
+    def test_command_runs(self):
+        from django.core.management import call_command
+        from crm import open_mic_stories
+
+        with patch.object(open_mic_stories, 'render', return_value=[]), \
+                patch.object(open_mic_stories, '_graph') as graph:
+            call_command('post_open_mic_stories', stdout=io.StringIO())
+        graph.assert_not_called()
+
     def test_dry_run_posts_nothing(self):
         from crm import open_mic_stories
 

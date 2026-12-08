@@ -12,7 +12,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument('--post', action='store_true', help='publish (without it: draw the image and report)')
         parser.add_argument('--to', default='fb,ig', help='fb, ig or fb,ig (default both)')
-        parser.add_argument('--event', help='this event instead of tonight\\'s open mics')
+        parser.add_argument('--event', help="this event instead of tonight's open mics")
 
     def handle(self, *args, **options):
         event = Event.objects.get(pk=options['event']) if options['event'] else None
