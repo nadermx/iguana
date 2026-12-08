@@ -1,15 +1,18 @@
-"""An Instagram and Facebook story on the day of every open mic (owner, 2026-12-08).
+"""An Instagram and Facebook story on open mic days that nobody has posted one for (owner, 2026-12-08).
 
-`manage.py post_open_mic_stories` runs at noon Playa time from cron. It finds tonight's open mic (by the `open-mic`
-tag, any series, ACTIVE or SOLD_OUT; a DRAFT or CANCELLED night gets nothing), draws a 1080x1920 story with ffmpeg, and posts it to the Page's story and the Instagram story in the NIGHT's language.
-Nothing about the night is invented: time, doors and seats come from the event and `sales.demand`, and a sold out
-night says AGOTADO with the walk-in line, never a number (CLAUDE.md, open mics).
+The club posts its own open mic stories by hand, shot in the room, and those come first. `manage.py
+post_open_mic_stories` runs at 18:00 Playa time, two hours before doors: if a story already went up on
+Instagram today it does nothing; otherwise it posts one for tonight's open mic (`open-mic` tag, ACTIVE or
+SOLD_OUT; DRAFT and CANCELLED get nothing) to the Page and Instagram, in the NIGHT's language.
+
+The story copies Andrew's hand-made one of 2026-12-08: two pictures of OUR room stacked (the site's full-house
+photo, and a frame of a comedian on our stage from the club's own Reel of the first Spanish night, 2026-08-28),
+with plain white condensed text: Hoy / Noche de Open Mic / Puertas / Inicio de show / No cover! Never a poster
+or a picture from another venue: the open mic posters were shot elsewhere (owner, 2026-12-08). Seats come from
+`sales.demand`; a sold out night says AGOTADO with the walk-in line, never a number (CLAUDE.md, open mics).
 
 Stories take no clickable link through the API, so the address is written on the image. Each platform is posted
-once per night: `/var/lib/iguana/open-mic-stories.json` remembers what went up, so a rerun only retries what failed.
-
-The picture is OUR room (the site's full-house photo), never a night's poster: the open mic posters were shot at an
-earlier venue, and a story that shows another room sends people to the wrong door (owner, 2026-12-08).
+once per night: `/var/lib/iguana/open-mic-stories.json` remembers what went up.
 """
 
 import json
@@ -25,7 +28,6 @@ from datetime import datetime, time
 from django.conf import settings
 from django.utils import timezone
 
-from api.templatetags.showtime import clock12
 from catalog.models import Event
 from crm.open_mic_ads import OPEN_MIC_TAG, _graph, _mail, refusal
 from sales.demand import demand
@@ -37,12 +39,10 @@ log = logging.getLogger(__name__)
 PAGE_ID = '122106930026005410'          # Iguana Comedy Productions
 INSTAGRAM_ID = '17841461594533193'      # @iguanacomedy
 WIDTH, HEIGHT = 1080, 1920
-PHOTO_TOP = 170                         # under the story's own header; the text below ends above the reply bar
-LOGO_WIDTH = 340
+BAND = 880                              # two pictures of the room, 1080x880 each, then a dark foot
+STAGE_PHOTO = pathlib.Path(__file__).resolve().parent / 'assets' / 'story' / 'stage.jpg'
 ASSETS = pathlib.Path(__file__).resolve().parent / 'assets'
-DISPLAY_FONT = ASSETS / 'bebas-neue-latin-400.woff'
-TEXT_FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-YELLOW = '#FACC15'
+FONT = ASSETS / 'NotoSans-CondensedBold.ttf'   # Andrew's stories use a plain condensed sans, white
 
 
 def _state_path():
@@ -74,32 +74,34 @@ def tonights_open_mics(now=None):
             if OPEN_MIC_TAG in (event.tags or [])]
 
 
-def _hour(value, lang):
-    """`21:00` -> `9 PM` / `9 p. m.`; keeps the minutes when there are any."""
-    return clock12(value, lang).replace(':00 ', ' ')
+def _clock(value):
+    """`21:00` -> `9:00 pm`, the way Andrew writes it on his stories, in both languages."""
+    try:
+        hours, minutes = (int(part) for part in str(value).split(':')[:2])
+    except ValueError:
+        return value
+    return f'{hours % 12 or 12}:{minutes:02d} {"pm" if hours >= 12 else "am"}'
 
 
 def story_lines(event):
-    """[(text, font, size, colour)] top to bottom, in the night's language."""
+    """[(text, size, align, y)] for the story, in the night's language. align: right, center."""
     lang = normalize(event.language)
-    show = _hour(event.show_time, lang) if event.show_time else ''
-    series = tr(lang, 'IN SPANISH' if lang == 'es' else 'IN ENGLISH')
-    lines = [(f'OPEN MIC {series}', 'display', 104, 'white'),
-             ((tr(lang, 'TONIGHT') + (f' · {show}' if show else '')).upper(), 'display', 132, YELLOW)]
-    where = 'Calle 6 Nte 185, Playa del Carmen'
+    lines = [(tr(lang, 'Tonight'), 200, 'right', 150),
+             (tr(lang, 'Open Mic Night'), 112, 'center', BAND - 150)]
     if event.doors_open:
-        where = tr(lang, 'Doors {0}', _hour(event.doors_open, lang)) + ' · Calle 6 Nte 185'
-    lines.append((where, 'text', 36, 'white'))
+        lines.append((tr(lang, 'Doors {0}', _clock(event.doors_open)), 68, 'right', BAND + 20))
+    if event.show_time:
+        lines.append((tr(lang, 'Show starts {0}', _clock(event.show_time)), 68, 'right', BAND + 105))
     room = demand(event)
     if event.status == Event.SOLD_OUT or (room and room['left'] <= 0):
-        lines.append((tr(lang, 'SOLD OUT'), 'display', 84, YELLOW))
-        lines += [(part, 'text', 34, 'white') for part in
-                  textwrap.wrap(tr(lang, 'Come when doors open: not everyone who reserves turns up.'), 44)]
-    else:
-        if room and room['left'] <= max(1, min(10, room['capacity'] // 5)):
-            lines.append((tr(lang, 'Only {0} seats left', room['left']).upper(), 'display', 72, 'white'))
-        lines.append((tr(lang, 'Reserve your free seat at'), 'text', 40, 'white'))
-        lines.append(('iguanacomedy.com/open-mic', 'text', 48, YELLOW))
+        lines.append((tr(lang, 'SOLD OUT'), 150, 'center', 1390))
+        for index, part in enumerate(textwrap.wrap(tr(lang, 'Come when doors open: not everyone who reserves turns up.'), 40)):
+            lines.append((part, 44, 'center', 1580 + index * 58))
+        return lines
+    if room and room['left'] <= max(1, min(10, room['capacity'] // 5)):
+        lines.append((tr(lang, 'Only {0} seats left', room['left']), 72, 'center', 1290))
+    lines.append((tr(lang, 'No cover!'), 150, 'center', 1390))
+    lines.append(('iguanacomedy.com/open-mic', 46, 'center', 1600))
     return lines
 
 
@@ -108,35 +110,42 @@ def club_photo():
     for root in (pathlib.Path(settings.BASE_DIR).parent / 'dist' / 'client' / 'media',
                  pathlib.Path(settings.BASE_DIR).parent / 'public' / 'media'):
         if (root / 'brand-moment.webp').exists():
-            return root / 'brand-moment.webp', root / 'logo-hero.png'
+            return root / 'brand-moment.webp'
     raise FileNotFoundError('brand-moment.webp is in neither dist/client/media nor public/media')
 
 
 def render(event, out_path):
     """Draw the story into `out_path` (JPEG). Raises CalledProcessError if ffmpeg refuses."""
-    photo, logo = club_photo()
     lines = story_lines(event)
     with tempfile.TemporaryDirectory() as tmp:
         # Each line through a file: drawtext's own escaping of ':' ',' and quotes is how text silently breaks.
-        draws, y = [], PHOTO_TOP + WIDTH + 34
-        for index, (text, font, size, colour) in enumerate(lines):
+        draws = []
+        for index, (text, size, align, y) in enumerate(lines):
             text_file = pathlib.Path(tmp) / f'{index}.txt'
             text_file.write_text(text)
-            fontfile = DISPLAY_FONT if font == 'display' else TEXT_FONT
-            draws.append(f"drawtext=fontfile='{fontfile}':textfile='{text_file}':expansion=none:fontsize={size}:"
-                         f"fontcolor={colour}:x=(w-text_w)/2:y={y}")
-            y += int(size * (1.02 if font == 'display' else 1.35))
+            x = 'w-text_w-70' if align == 'right' else '(w-text_w)/2'
+            draws.append(f"drawtext=fontfile='{FONT}':textfile='{text_file}':expansion=none:fontsize={size}:"
+                         f"fontcolor=white:shadowcolor=black@0.85:shadowx=3:shadowy=3:x={x}:y={y}")
         graph = (
-            f'[0:v]scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,crop={WIDTH}:{HEIGHT},'
-            f'boxblur=40:2,eq=brightness=-0.38[bg];'
-            f'[0:v]scale={WIDTH}:{WIDTH}:force_original_aspect_ratio=increase,crop={WIDTH}:{WIDTH}[photo];'
-            f'[1:v]scale={LOGO_WIDTH}:-1,format=rgba,lutrgb=r=255:g=255:b=255[logo];'
-            f'[bg][photo]overlay=0:{PHOTO_TOP}[a];[a][logo]overlay=(W-w)/2:{PHOTO_TOP + 40},'
-            + ','.join(draws) + '[out]'
+            f'color=c=black:s={WIDTH}x{HEIGHT}[base];'
+            f'[0:v]scale={WIDTH}:{BAND}:force_original_aspect_ratio=increase,crop={WIDTH}:{BAND},eq=brightness=-0.08[room];'
+            f'[1:v]scale={WIDTH}:{BAND}:force_original_aspect_ratio=increase,crop={WIDTH}:{BAND},eq=brightness=-0.12[stage];'
+            f'[base][room]overlay=0:0[a];[a][stage]overlay=0:{BAND},' + ','.join(draws) + '[out]'
         )
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(photo), '-i', str(logo), '-filter_complex', graph,
-                        '-map', '[out]', '-frames:v', '1', '-q:v', '3', str(out_path)], check=True, timeout=120)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(club_photo()), '-i', str(STAGE_PHOTO),
+                        '-filter_complex', graph, '-map', '[out]', '-frames:v', '1', '-q:v', '3', str(out_path)],
+                       check=True, timeout=120)
     return lines
+
+
+def story_posted_today(now=None, ours=()):
+    """True when Instagram already carries a story from today (Cancun calendar) that we did not post."""
+    today = timezone.localdate(now or timezone.now())
+    for story in _graph('GET', f'{INSTAGRAM_ID}/stories', fields='id,timestamp', limit=50).get('data', []):
+        when = datetime.strptime(story['timestamp'], '%Y-%m-%dT%H:%M:%S%z')
+        if timezone.localtime(when).date() == today and story['id'] not in ours:
+            return True
+    return False
 
 
 def _page_token():
@@ -163,13 +172,22 @@ def post_instagram(image_url):
     return _graph('POST', f'{INSTAGRAM_ID}/media_publish', creation_id=container)['id']
 
 
-def run(post=False, platforms=('fb', 'ig'), now=None, event=None, out=print):
+def run(post=False, platforms=('fb', 'ig'), now=None, event=None, out=print, force=False):
     """Draw and (with post=True) publish tonight's stories. Returns the number of failures."""
     events = [event] if event else tonights_open_mics(now)
     if not events:
         out('no open mic tonight: nothing to post')
         return 0
     state, failures = load_state(), 0
+    if not force:
+        ours = {value for night in state.values() for value in night.values()}
+        try:
+            if story_posted_today(now, ours):
+                out('a story already went up on Instagram today: nothing to add')
+                return 0
+        except Exception as exc:  # noqa: BLE001 - when we cannot tell, do not post over the club's own
+            out(f'could not read today\'s Instagram stories ({exc}): posting nothing')
+            return 0
     media_dir = pathlib.Path(settings.MEDIA_ROOT) / 'stories'
     media_dir.mkdir(parents=True, exist_ok=True)
     for night in events:

@@ -5348,8 +5348,9 @@ class MarketingHtmlTests(ApiTestCase):
 
 
 class OpenMicStoryTests(ApiTestCase):
-    """Tonight's open mic goes up as a Facebook and Instagram story at noon (owner, 2026-12-08), in the night's
-    language, once per platform, and a sold out night says AGOTADO with the walk-in line, never a number."""
+    """On an open mic day with no story yet, one goes up at 18:00 in Andrew's style, of OUR room, in the night's
+    language (owner, 2026-12-08). The club's own hand-made story always wins: if Instagram already has one from
+    today, nothing is posted. A sold out night says AGOTADO with the walk-in line, never a number."""
 
     def setUp(self):
         super().setUp()
@@ -5372,32 +5373,32 @@ class OpenMicStoryTests(ApiTestCase):
 
         return [text for text, *_ in story_lines(self.mic)]
 
-    def test_spanish_night_in_spanish(self):
-        lines = self.lines()
-        self.assertEqual(lines[:3], ['OPEN MIC EN ESPAÑOL', 'HOY · 9 P. M.', 'Puertas 8 p. m. · Calle 6 Nte 185'])
-        self.assertIn('Reserva tu lugar gratis en', lines)
+    def test_worded_like_andrews_in_the_nights_language(self):
+        self.assertEqual(self.lines()[:4], ['Hoy', 'Noche de Open Mic', 'Puertas 8:00 pm', 'Inicio de show: 9:00 pm'])
+        self.assertIn('No cover!', self.lines())
         self.mic.language = 'en'
-        self.assertEqual(self.lines()[:2], ['OPEN MIC IN ENGLISH', 'TONIGHT · 9 PM'])
-
-    def test_story_is_our_room_not_a_poster(self):
-        from crm.open_mic_stories import club_photo
-
-        self.assertEqual(club_photo()[0].name, 'brand-moment.webp')
+        self.assertEqual(self.lines()[:4], ['Tonight', 'Open Mic Night', 'Doors 8:00 pm', 'Show starts 9:00 pm'])
 
     def test_sold_out_says_so_without_a_number(self):
         self.mic.status = Event.SOLD_OUT
         lines = self.lines()
         self.assertIn('AGOTADO', lines)
-        self.assertFalse(any(char.isdigit() for line in lines[3:] for char in line), lines)
-        self.assertNotIn('Reserva tu lugar gratis en', lines)
+        self.assertFalse(any(char.isdigit() for line in lines[4:] for char in line), lines)
+        self.assertNotIn('No cover!', lines)
 
     def test_few_seats_left_is_said(self):
         from crm import open_mic_stories
 
         with patch.object(open_mic_stories, 'demand', return_value={'capacity': 80, 'taken': 74, 'left': 6}):
-            self.assertIn('SOLO QUEDAN 6 LUGARES', self.lines())
+            self.assertIn('Solo quedan 6 lugares', self.lines())
         with patch.object(open_mic_stories, 'demand', return_value={'capacity': 80, 'taken': 30, 'left': 50}):
-            self.assertFalse(any('QUEDAN' in line for line in self.lines()))
+            self.assertFalse(any('quedan' in line for line in self.lines()))
+
+    def test_pictures_are_our_room(self):
+        from crm.open_mic_stories import STAGE_PHOTO, club_photo
+
+        self.assertEqual(club_photo().name, 'brand-moment.webp')
+        self.assertTrue(STAGE_PHOTO.exists())
 
     def test_only_tonights_live_nights(self):
         from crm.open_mic_stories import tonights_open_mics
@@ -5409,44 +5410,77 @@ class OpenMicStoryTests(ApiTestCase):
                              date=datetime.combine(self.today + timedelta(days=1), time.min, tzinfo=CANCUN_TZ))
         self.assertEqual([e.slug for e in tonights_open_mics()], ['mic-story'])
 
-    def test_posts_each_platform_once_and_retries_only_the_failure(self):
+    def graph(self, calls, stories=(), instagram_down=False):
         from crm import open_mic_stories
-
-        calls = []
 
         def graph(method, path, **params):
             calls.append((method, path))
+            if path.endswith('/stories'):
+                return {'data': list(stories)}
             if path == open_mic_stories.PAGE_ID:
                 return {'access_token': 'page'}
             if path.endswith('/photos'):
                 return {'id': 'photo1'}
             if path.endswith('/photo_stories'):
                 return {'success': True, 'post_id': 'fbstory'}
-            raise RuntimeError('instagram is down')
+            if instagram_down:
+                raise RuntimeError('instagram is down')
+            if path.endswith('/media'):
+                return {'id': 'container'}
+            if path == 'container':
+                return {'status_code': 'FINISHED'}
+            return {'id': 'igstory'}
+        return graph
 
-        with patch.object(open_mic_stories, 'render', return_value=[('HOY', 'display', 1, 'white')]), \
-                patch.object(open_mic_stories, '_graph', side_effect=graph):
-            self.assertEqual(open_mic_stories.run(post=True, out=lambda *_: None), 1)
-            self.assertEqual(len(mail.outbox), 1)
-            posted_fb = sum(1 for _, path in calls if path.endswith('/photo_stories'))
-            self.assertEqual(open_mic_stories.run(post=True, out=lambda *_: None), 1)
-        self.assertEqual(posted_fb, 1)
+    def test_the_clubs_own_story_wins(self):
+        from crm import open_mic_stories
+
+        theirs = [{'id': 'andrews', 'timestamp': timezone.now().strftime('%Y-%m-%dT%H:%M:%S+0000')}]
+        calls = []
+        with patch.object(open_mic_stories, 'render', return_value=[]), \
+                patch.object(open_mic_stories, '_graph', side_effect=self.graph(calls, theirs)):
+            self.assertEqual(open_mic_stories.run(post=True, out=lambda *_: None), 0)
+        self.assertEqual([path for _, path in calls], [f'{open_mic_stories.INSTAGRAM_ID}/stories'])
+
+    def test_posts_both_when_nobody_has(self):
+        from crm import open_mic_stories
+
+        calls = []
+        with patch.object(open_mic_stories, 'render', return_value=[]), \
+                patch.object(open_mic_stories, '_graph', side_effect=self.graph(calls)):
+            self.assertEqual(open_mic_stories.run(post=True, out=lambda *_: None), 0)
+            # The rerun sees only our own story and posts nothing new.
+            ours = [{'id': 'igstory', 'timestamp': timezone.now().strftime('%Y-%m-%dT%H:%M:%S+0000')}]
+            with patch.object(open_mic_stories, '_graph', side_effect=self.graph(calls, ours)):
+                self.assertEqual(open_mic_stories.run(post=True, out=lambda *_: None), 0)
+        self.assertEqual(open_mic_stories.load_state()[str(self.mic.id)], {'fb': 'fbstory', 'ig': 'igstory'})
         self.assertEqual(sum(1 for _, path in calls if path.endswith('/photo_stories')), 1)
-        self.assertEqual(open_mic_stories.load_state()[str(self.mic.id)], {'fb': 'fbstory'})
 
-    def test_command_runs(self):
+    def test_a_failure_is_mailed_and_retried_alone(self):
+        from crm import open_mic_stories
+
+        calls = []
+        with patch.object(open_mic_stories, 'render', return_value=[]), \
+                patch.object(open_mic_stories, '_graph', side_effect=self.graph(calls, instagram_down=True)):
+            self.assertEqual(open_mic_stories.run(post=True, out=lambda *_: None), 1)
+            self.assertEqual(open_mic_stories.run(post=True, out=lambda *_: None), 1)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(sum(1 for _, path in calls if path.endswith('/photo_stories')), 1)
+
+    def test_unreadable_instagram_posts_nothing(self):
+        from crm import open_mic_stories
+
+        with patch.object(open_mic_stories, 'render', return_value=[]), \
+                patch.object(open_mic_stories, '_graph', side_effect=RuntimeError('down')) as graph:
+            self.assertEqual(open_mic_stories.run(post=True, out=lambda *_: None), 0)
+        self.assertEqual(graph.call_count, 1)
+
+    def test_command_dry_run(self):
         from django.core.management import call_command
         from crm import open_mic_stories
 
+        calls = []
         with patch.object(open_mic_stories, 'render', return_value=[]), \
-                patch.object(open_mic_stories, '_graph') as graph:
+                patch.object(open_mic_stories, '_graph', side_effect=self.graph(calls)):
             call_command('post_open_mic_stories', stdout=io.StringIO())
-        graph.assert_not_called()
-
-    def test_dry_run_posts_nothing(self):
-        from crm import open_mic_stories
-
-        with patch.object(open_mic_stories, 'render', return_value=[]), \
-                patch.object(open_mic_stories, '_graph') as graph:
-            self.assertEqual(open_mic_stories.run(post=False, out=lambda *_: None), 0)
-        graph.assert_not_called()
+        self.assertEqual([path for _, path in calls], [f'{open_mic_stories.INSTAGRAM_ID}/stories'])

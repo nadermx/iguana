@@ -267,10 +267,12 @@ and a new string should go through one of them rather than be written inline:
   past the room, so seats go to whoever checks in first. One line pair, the same words on `/open-mic/`
   (`showUpLine`, `openMic.cancel`), the order page, the confirmation and the reminder (`sales.sharing.show_up_line`,
   `cancel_line`). The reminder that carries the give-back link goes at 16:00.
-- 📣 **Every open mic day gets a Facebook + Instagram story at noon** (`post_open_mic_stories`, cron 12:00 to 14:00
-  Playa, `crm/open_mic_stories.py`, owner 2026-12-08): drawn from the night's own poster in its language, posted
-  once per platform per night (`/var/lib/iguana/open-mic-stories.json`), a failure mails NOTIFY_EMAILS. Off:
-  `open_mic_stories_enabled: false`. Stories carry no clickable link through the API; the address is on the image.
+- 📣 **Open mic stories: the club's own come first** (owner, 2026-12-08). Andrew posts them by hand, shot in the
+  room. At 18:00 Playa `post_open_mic_stories` (cron, `crm/open_mic_stories.py`) checks Instagram: a story from
+  today means it posts nothing; otherwise it posts one in Andrew's style (Hoy / Noche de Open Mic / Puertas /
+  Inicio de show / No cover!) over two pictures of OUR room, to the Page and Instagram, in the night's language.
+  🚨 Never post the club's socials with stock or other-venue pictures: the open mic posters
+  (`media/events/open-mic-*-4x5.jpg`) were NOT shot in our room. Off: `open_mic_stories_enabled: false`.
 - All 80 seats are reservable, so there are no walk-in seats to promise. A sold-out open mic is SHOWN on the lander
   with AGOTADO and `walkInLine()` ("not everyone who reserves turns up"), never a number and never skipped.
 - 🔑 **The calendar extends itself**: a Sunday cron runs `setup_open_mics --weeks-ahead 14 --only-new` and never
