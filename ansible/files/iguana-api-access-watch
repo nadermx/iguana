@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Nag until the Google and TikTok API keys are on this server, and say so the moment either can be finished.
+
+Installed by ansible/mail.yml, run hourly by root's cron (`journalctl -t iguana-api-access`). Both keys need a person:
+Google wants a sign-in on hello@ that only a passkey from the iPhone unlocks, TikTok wants its app review to pass
+and then Andrew to approve the ad account through a link. Nothing here can do those steps, so it watches for the
+signs that a step is possible and mails the people who can take it (owner, 2026-12-08). It replaces the /chat/
+agent's transient `iguana-tiktok-app-watch` timer, which a reboot would have dropped.
+
+  * a mail from TikTok about the app review, or from Google about a passkey on hello@, arriving in the inbox:
+    mailed at once, once per message
+  * while either key is missing: one reminder every REMIND_EVERY days with the steps that are left
+  * a key appearing (the files below): one "done" mail, then that platform is never mentioned again
+
+    iguana-api-access-watch            # what cron runs
+    iguana-api-access-watch --print    # say what it sees and what it would send, send nothing, change nothing
+"""
+
+import argparse
+import datetime as dt
+import json
+import mailbox
+import os
+import re
+import subprocess
+import sys
+from email.header import decode_header, make_header
+from email.utils import parsedate_to_datetime
+
+INBOX = '/var/mail/inbox'
+STATE = '/var/lib/iguana/api-access-watch.json'
+GOOGLE_CREDS = '/home/claude/.credentials/google/iguanacomedy/google.json'
+TIKTOK_TOKEN = '/home/claude/.credentials/tiktok/iguanacomedy/access_token'
+TO = ['andrew@iguanacomedy.com', 'john@iguanacomedy.com']
+FROM = '"Iguana Comedy" <no-reply@iguanacomedy.com>'
+REMIND_EVERY = dt.timedelta(days=3)
+# Mail older than this predates the waits (the TikTok app was submitted and the passkey asked for on 2026-12-07).
+SINCE = dt.datetime(2026, 12, 7, tzinfo=dt.timezone.utc)
+
+TIKTOK_FROM = re.compile(r'tiktok|byteintl|bytedance', re.I)
+TIKTOK_REVIEW = re.compile(r'approv|aprob|review|revisi|passed|reject|rechaz|declin|not been', re.I)
+TIKTOK_NOISE = re.compile(r'verify your email|verification code|c[oó]digo de verificaci', re.I)
+GOOGLE_FROM = re.compile(r'google\.com', re.I)
+GOOGLE_PASSKEY = re.compile(r'passkey|llave de acceso|clave de acceso', re.I)
+
+GOOGLE_STEPS = """\
+Google (Ads, YouTube, Business Profile):
+  1. On the iPhone that has hello@iguanacomedy.com in Gmail: myaccount.google.com/signinoptions/passkeys,
+     "Create a passkey". Skip this if it is already done.
+  2. Google can take up to 7 days to trust a new passkey. Then in https://iguanacomedy.com/chat/ write
+     "connect Google": the agent gives a link. Open it signed in as hello@, approve, and paste the whole address
+     the browser lands on (it starts http://127.0.0.1:8765/ and will not load; that is expected) back into /chat/.
+  If Google still answers with a passkey request, it is not trusted yet: try again a day later.
+
+  1. En el iPhone que tiene hello@iguanacomedy.com en Gmail: myaccount.google.com/signinoptions/passkeys,
+     "Crear llave de acceso". Si ya está hecha, sáltate este paso.
+  2. Google tarda hasta 7 días en confiar en una llave nueva. Después escribe en https://iguanacomedy.com/chat/
+     "conecta Google": el agente te da un enlace. Ábrelo con la sesión de hello@, aprueba y pega en /chat/ la
+     dirección completa a la que llegue el navegador (empieza con http://127.0.0.1:8765/ y no carga; es normal).
+"""
+
+TIKTOK_STEPS = """\
+TikTok (Marketing API):
+  1. Wait for TikTok to approve the app "Iguana Comedy Server" (this mail tells you when the answer arrives).
+  2. Open https://business-api.tiktok.com/portal/apps as hello@, copy the App ID and the Secret into /chat/.
+  3. Open the app's advertiser authorization link, approve the club's ad account, and paste the whole address you
+     land on (https://iguanacomedy.com/?auth_code=...) into https://iguanacomedy.com/chat/.
+
+  1. Esperar a que TikTok apruebe la app "Iguana Comedy Server" (este correo avisa cuando llegue la respuesta).
+  2. Entra a https://business-api.tiktok.com/portal/apps con hello@ y pega el App ID y el Secret en /chat/.
+  3. Abre el enlace de autorización del anunciante de la app, aprueba la cuenta publicitaria del club y pega en
+     https://iguanacomedy.com/chat/ la dirección completa a la que llegues (https://iguanacomedy.com/?auth_code=...).
+"""
+
+
+def header(message, name):
+    raw = message.get(name, '')
+    try:
+        return str(make_header(decode_header(raw)))
+    except (ValueError, UnicodeDecodeError):
+        return raw
+
+
+def body(message):
+    if message.is_multipart():
+        for part in message.walk():
+            if part.get_content_type() == 'text/plain':
+                message = part
+                break
+        else:
+            return ''
+    payload = message.get_payload(decode=True)
+    return payload.decode(message.get_content_charset() or 'utf-8', 'replace') if payload else ''
+
+
+def google_done():
+    try:
+        with open(GOOGLE_CREDS) as handle:
+            return bool(json.load(handle).get('refresh_token'))
+    except (OSError, ValueError):
+        return False
+
+
+def tiktok_done():
+    try:
+        return os.path.getsize(TIKTOK_TOKEN) > 0
+    except OSError:
+        return False
+
+
+def signals():
+    """(platform, message id, date, subject) for every inbox mail that means a step can be taken now."""
+    found = []
+    for message in mailbox.mbox(INBOX):
+        sender, subject = header(message, 'From'), header(message, 'Subject')
+        try:
+            sent = parsedate_to_datetime(message.get('Date', ''))
+        except (TypeError, ValueError):
+            continue
+        if sent.tzinfo is None:
+            sent = sent.replace(tzinfo=dt.timezone.utc)
+        if sent < SINCE:
+            continue
+        key = message.get('Message-ID') or f'{sender}|{subject}|{sent.isoformat()}'
+        if TIKTOK_FROM.search(sender) and not TIKTOK_NOISE.search(subject):
+            if TIKTOK_REVIEW.search(subject) or TIKTOK_REVIEW.search(body(message)[:4000]):
+                found.append(('tiktok', key, sent, subject))
+        elif GOOGLE_FROM.search(sender) and (GOOGLE_PASSKEY.search(subject) or GOOGLE_PASSKEY.search(body(message)[:4000])):
+            found.append(('google', key, sent, subject))
+    return found
+
+
+def send(subject, text, dry):
+    if dry:
+        print(f'--- would send: {subject}\n{text}')
+        return
+    mail = f'From: {FROM}\nTo: {", ".join(TO)}\nSubject: {subject}\nContent-Type: text/plain; charset=utf-8\n\n{text}'
+    subprocess.run(['/usr/sbin/sendmail', '-t'], input=mail.encode(), check=True)
+    print(f'sent: {subject}')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--print', action='store_true', dest='dry', help='report only: send nothing, save nothing')
+    dry = parser.parse_args().dry
+
+    try:
+        with open(STATE) as handle:
+            state = json.load(handle)
+    except (OSError, ValueError):
+        state = {}
+    state.setdefault('seen', [])
+    state.setdefault('done', [])
+    now = dt.datetime.now(dt.timezone.utc)
+    done = {'google': google_done(), 'tiktok': tiktok_done()}
+    print(f'google key: {"yes" if done["google"] else "no"}, tiktok key: {"yes" if done["tiktok"] else "no"}')
+
+    for platform in ('google', 'tiktok'):
+        if done[platform] and platform not in state['done']:
+            name = 'Google' if platform == 'google' else 'TikTok'
+            send(f'{name}: API conectada / API connected',
+                 f'The {name} API key is now on the server, so the /chat/ agent and the ad scripts can use it. '
+                 f'No more reminders about {name}.\n\nLa llave de la API de {name} ya está en el servidor; el '
+                 f'agente de /chat/ y los scripts de anuncios ya pueden usarla. No habrá más recordatorios de {name}.'
+                 '\n\nIguana Comedy', dry)
+            state['done'].append(platform)
+
+    for platform, key, sent, subject in signals():
+        if key in state['seen'] or done[platform]:
+            continue
+        if platform == 'tiktok':
+            send('TikTok respondió sobre la app / TikTok answered about the API app',
+                 f'A mail from TikTok about the app review reached hello@ ({sent:%Y-%m-%d %H:%M} UTC): "{subject}".\n'
+                 'Read it with `sudo iguana-mail search tiktok` on the server, or in hello@. If it is an approval, '
+                 f'finish now:\n\n{TIKTOK_STEPS}\nIguana Comedy', dry)
+        else:
+            send('Google: llave de acceso en hello@ / passkey on hello@',
+                 f'Google mailed hello@ about a passkey ({sent:%Y-%m-%d %H:%M} UTC): "{subject}".\n'
+                 'Once Google trusts it (up to 7 days), the consent can be finished:\n\n'
+                 f'{GOOGLE_STEPS}\nIguana Comedy', dry)
+        state['seen'].append(key)
+
+    pending = [p for p in ('google', 'tiktok') if not done[p]]
+    last = state.get('last_reminder')
+    due = not last or now - dt.datetime.fromisoformat(last) >= REMIND_EVERY
+    if pending and due:
+        steps = '\n'.join(GOOGLE_STEPS if p == 'google' else TIKTOK_STEPS for p in pending)
+        labels = ['Google' if p == 'google' else 'TikTok' for p in pending]
+        send(f'Pendiente: acceso a la API de {" y ".join(labels)} / Pending: {" and ".join(labels)} API access',
+             'These keys are still missing on the server, so the ads for these platforms cannot be run or reported '
+             f'automatically yet. What is left:\n\n{steps}\nA reminder comes every {REMIND_EVERY.days} days until '
+             'they are done, and at once when TikTok or Google mails hello@ about them.\n\n'
+             f'Recordatorio cada {REMIND_EVERY.days} días hasta terminar, y al momento si TikTok o Google escriben a '
+             'hello@ sobre esto.\n\nIguana Comedy', dry)
+        state['last_reminder'] = now.isoformat(timespec='seconds')
+
+    if not dry:
+        tmp = STATE + '.tmp'
+        with open(tmp, 'w') as handle:
+            json.dump(state, handle, indent=1)
+        os.replace(tmp, STATE)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

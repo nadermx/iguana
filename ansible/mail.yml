@@ -288,6 +288,27 @@
         minute: "17"
         job: timeout 5m /usr/local/sbin/iguana-mail-health 2>&1 | logger -t iguana-mail-health
 
+    # Reminds Andrew and john@ until the Google and TikTok API keys are on the server, and mails them at once when
+    # TikTok answers about the app or Google mails about a passkey (owner, 2026-12-08). Root: it reads the inbox and
+    # the `claude` user's credential files. `journalctl -t iguana-api-access`, `iguana-api-access-watch --print`.
+    - name: API access watcher
+      copy: {src: files/iguana-api-access-watch, dest: /usr/local/sbin/iguana-api-access-watch, mode: '0755'}
+
+    - name: Run the API access watcher hourly
+      cron:
+        name: iguana api access watch
+        user: root
+        minute: "41"
+        job: timeout 5m /usr/local/sbin/iguana-api-access-watch 2>&1 | logger -t iguana-api-access
+
+    # The /chat/ agent's transient timer did the TikTok half of this and would have mailed Andrew a second time.
+    - name: Retire the agent's transient TikTok watcher
+      shell: |
+        systemctl stop iguana-tiktok-app-watch.timer iguana-tiktok-app-watch.service 2>/dev/null || true
+        rm -f /usr/local/lib/iguana-reminders/tiktok-app-approved.sh
+        rmdir /usr/local/lib/iguana-reminders 2>/dev/null || true
+      changed_when: false
+
     # The reader is useless if the deploy user cannot open the mailbox, and it could not: /var/mail/inbox is
     # 0600 inbox:mail and `iguana` was in neither. /check reported the mailbox as a clean channel on
     # 2026-09-21 when it had in fact been unable to read a single message. Group-read for the `mail` group,
