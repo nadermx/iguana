@@ -597,6 +597,21 @@
           timeout 20m {{ app_dir }}/backend/venv/bin/python {{ app_dir }}/backend/manage.py send_show_reminders
           --send 2>&1 | logger -t iguana-show-reminders
 
+    - name: Open mic story on Facebook and Instagram
+      become: true
+      cron:
+        name: iguana open mic stories
+        disabled: "{{ not (open_mic_stories_enabled | default(true) | bool) }}"
+        user: "{{ deploy_user }}"
+        # 17:00 UTC is noon in Playa (owner, 2026-12-08): tonight's open mic as a story in its own language. The
+        # 18:00 and 19:00 runs only retry a platform that failed; what went up is remembered per night, so nothing
+        # is posted twice. Off: `open_mic_stories_enabled: false` in group_vars, then deploy.
+        hour: "17,18,19"
+        minute: "0"
+        job: >-
+          timeout 10m {{ app_dir }}/backend/venv/bin/python {{ app_dir }}/backend/manage.py post_open_mic_stories
+          --post 2>&1 | logger -t iguana-open-mic-stories
+
     - name: Morning-after note to last night's audience
       become: true
       cron:

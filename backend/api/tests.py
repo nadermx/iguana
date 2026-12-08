@@ -5345,3 +5345,95 @@ class MarketingHtmlTests(ApiTestCase):
         self.assertIn('/media/events/last.jpg', page)
         self.assertIn('Bring a friend next time', page)
         self.assertIn('/media/events/headliner-16x9.jpg', page)       # the next paid show, as a card
+
+
+class OpenMicStoryTests(ApiTestCase):
+    """Tonight's open mic goes up as a Facebook and Instagram story at noon (owner, 2026-12-08), in the night's
+    language, once per platform, and a sold out night says AGOTADO with the walk-in line, never a number."""
+
+    def setUp(self):
+        super().setUp()
+        import tempfile
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        override = self.settings(OPEN_MIC_STORIES_STATE=f'{tmp.name}/stories.json', MEDIA_ROOT=tmp.name,
+                                 NOTIFY_EMAILS=['owner@example.com'])
+        override.enable()
+        self.addCleanup(override.disable)
+        self.today = timezone.now().astimezone(CANCUN_TZ).date()
+        self.mic = Event.objects.create(name='Open Mic', slug='mic-story', status=Event.ACTIVE, venue=self.venue,
+                                        language='es', tags=['open-mic'], doors_open='20:00', show_time='21:00',
+                                        date=datetime.combine(self.today, time.min, tzinfo=CANCUN_TZ))
+        TicketType.objects.create(event=self.mic, name='Free reserved seat', price_cents=0, capacity=80)
+
+    def lines(self):
+        from crm.open_mic_stories import story_lines
+
+        return [text for text, *_ in story_lines(self.mic)]
+
+    def test_spanish_night_in_spanish(self):
+        lines = self.lines()
+        self.assertEqual(lines[0], 'HOY · 9 P. M.')
+        self.assertIn('Puertas 8 p. m.', lines)
+        self.assertIn('Reserva tu lugar gratis en', lines)
+        self.mic.language = 'en'
+        self.assertEqual(self.lines()[0], 'TONIGHT · 9 PM')
+
+    def test_sold_out_says_so_without_a_number(self):
+        self.mic.status = Event.SOLD_OUT
+        lines = self.lines()
+        self.assertIn('AGOTADO', lines)
+        self.assertFalse(any(char.isdigit() for line in lines[3:] for char in line), lines)
+        self.assertNotIn('Reserva tu lugar gratis en', lines)
+
+    def test_few_seats_left_is_said(self):
+        from crm import open_mic_stories
+
+        with patch.object(open_mic_stories, 'demand', return_value={'capacity': 80, 'taken': 74, 'left': 6}):
+            self.assertIn('SOLO QUEDAN 6 LUGARES', self.lines())
+        with patch.object(open_mic_stories, 'demand', return_value={'capacity': 80, 'taken': 30, 'left': 50}):
+            self.assertFalse(any('QUEDAN' in line for line in self.lines()))
+
+    def test_only_tonights_live_nights(self):
+        from crm.open_mic_stories import tonights_open_mics
+
+        Event.objects.create(name='Open Mic', slug='mic-draft', status=Event.DRAFT, venue=self.venue, language='en',
+                             tags=['open-mic'], date=datetime.combine(self.today, time.min, tzinfo=CANCUN_TZ))
+        Event.objects.create(name='Open Mic', slug='mic-tomorrow', status=Event.ACTIVE, venue=self.venue,
+                             language='en', tags=['open-mic'],
+                             date=datetime.combine(self.today + timedelta(days=1), time.min, tzinfo=CANCUN_TZ))
+        self.assertEqual([e.slug for e in tonights_open_mics()], ['mic-story'])
+
+    def test_posts_each_platform_once_and_retries_only_the_failure(self):
+        from crm import open_mic_stories
+
+        calls = []
+
+        def graph(method, path, **params):
+            calls.append((method, path))
+            if path == open_mic_stories.PAGE_ID:
+                return {'access_token': 'page'}
+            if path.endswith('/photos'):
+                return {'id': 'photo1'}
+            if path.endswith('/photo_stories'):
+                return {'success': True, 'post_id': 'fbstory'}
+            raise RuntimeError('instagram is down')
+
+        with patch.object(open_mic_stories, 'render', return_value=[('HOY', 'display', 1, 'white')]), \
+                patch.object(open_mic_stories, '_graph', side_effect=graph):
+            self.assertEqual(open_mic_stories.run(post=True, out=lambda *_: None), 1)
+            self.assertEqual(len(mail.outbox), 1)
+            posted_fb = sum(1 for _, path in calls if path.endswith('/photo_stories'))
+            self.assertEqual(open_mic_stories.run(post=True, out=lambda *_: None), 1)
+        self.assertEqual(posted_fb, 1)
+        self.assertEqual(sum(1 for _, path in calls if path.endswith('/photo_stories')), 1)
+        self.assertEqual(open_mic_stories.load_state()[str(self.mic.id)], {'fb': 'fbstory'})
+
+    def test_dry_run_posts_nothing(self):
+        from crm import open_mic_stories
+
+        with patch.object(open_mic_stories, 'render', return_value=[]), \
+                patch.object(open_mic_stories, '_graph') as graph:
+            self.assertEqual(open_mic_stories.run(post=False, out=lambda *_: None), 0)
+        graph.assert_not_called()

@@ -9,6 +9,13 @@ sentence can reorder them.
 from urllib.parse import urlparse
 
 ES = {
+    # Open mic stories (crm/open_mic_stories.py)
+    'TONIGHT': 'HOY',
+    'Doors {0}': 'Puertas {0}',
+    'SOLD OUT': 'AGOTADO',
+    'Come when doors open: not everyone who reserves turns up.': 'Ven a la apertura: no todos los que reservan llegan.',
+    'Only {0} seats left': 'Solo quedan {0} lugares',
+    'Reserve your free seat at': 'Reserva tu lugar gratis en',
     # Checkout
     'Tickets': 'Boletos',
     'Tickets · {0}': 'Boletos · {0}',

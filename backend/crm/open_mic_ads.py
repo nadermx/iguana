@@ -114,7 +114,8 @@ def decide(lang, now=None):
 
 
 def _graph(method, path, **params):
-    params['access_token'] = settings.META_ADS_TOKEN
+    # A Page call needs the Page's own token (crm.open_mic_stories); everything else uses the system user's.
+    params['access_token'] = params.pop('access_token_override', None) or settings.META_ADS_TOKEN
     data = urllib.parse.urlencode(params)
     if method == 'GET':
         request = urllib.request.Request(f'{GRAPH}/{path}?{data}')
