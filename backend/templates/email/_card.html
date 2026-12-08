@@ -11,8 +11,8 @@
       </td>{% endfor %}
     </tr></table>{% endif %}
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;"><tr>
-      <td style="border-radius:999px;background:{{ colors.brand }};"><a href="{{ card.url }}" style="display:inline-block;padding:12px 24px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:999px;">{{ card.button }} &rarr;</a></td>
-      {% if card.price %}<td style="padding-left:14px;font-size:14px;font-weight:600;color:rgba(18,23,21,.7);">{{ card.price }}</td>{% endif %}
+      <td style="border-radius:999px;background:{{ colors.brand }};"><a href="{{ card.url }}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:999px;white-space:nowrap;">{{ card.button }} &rarr;</a></td>
+      {% if card.price %}<td style="padding-left:14px;font-size:14px;font-weight:600;color:rgba(18,23,21,.7);white-space:nowrap;">{{ card.price }}</td>{% endif %}
     </tr></table>
   </td></tr>
 </table>

@@ -365,6 +365,8 @@ ES = {
     'Get tickets': 'Compra boletos',
     'See the show': 'Ver el show',
     'From {0}': 'Desde {0}',
+    '{0}, Playa del Carmen': '{0}, Playa del Carmen',
+    'From {0} to {1}, Playa del Carmen': 'Del {0} al {1}, Playa del Carmen',
     'Bring a friend next time': 'La próxima, trae a alguien',
     # Confirmed opt-in (crm/optin.py, templates/embed/newsletter_confirmed.html)
     'Confirm your email': 'Confirma tu correo',

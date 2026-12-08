@@ -178,6 +178,16 @@ def card(event, lang, contact=None):
             'url': site_url(PATHS['eventDetail'][lang].format(slug=event.slug), contact), 'faces': faces(event)}
 
 
+def _span(events, lang):
+    """"Tuesday 8 December to Sunday 13 December, Playa del Carmen", the days this mail covers."""
+    days = [format_day(e.date.astimezone(CANCUN), lang) for e in events]
+    if not days:
+        return ''
+    if days[0] == days[-1]:
+        return tr(lang, '{0}, Playa del Carmen', days[0])
+    return tr(lang, 'From {0} to {1}, Playa del Carmen', days[0], days[-1])
+
+
 def html_for(events, lang, lede='', contact=None):
     """The HTML part, inner content only: `crm.mail.send_marketing` puts the logo and the footer around it."""
     from django.template.loader import render_to_string
@@ -189,6 +199,7 @@ def html_for(events, lang, lede='', contact=None):
         'lang': lang,
         'lede': paragraphs(lede),
         'cards': [card(e, lang, contact) for e in events],
+        'span': _span(events, lang),
         'all_url': site_url(PATHS['events'][lang], contact),
         'colors': {'brand': BRAND, 'brand_soft': BRAND_SOFT, 'ink': INK},
     })
