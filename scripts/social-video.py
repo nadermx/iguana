@@ -57,7 +57,7 @@ YOUTUBE_API = "https://www.googleapis.com/youtube/v3"
 YOUTUBE_COMEDY = "23"
 LIMITS = {"instagram": 2200, "facebook": 63206, "youtube": 5000}
 YOUTUBE_TITLE_MAX = 100
-DASHES = ("—", "–")
+DASHES = ("\u2014", "\u2013")
 
 
 class PostError(Exception):

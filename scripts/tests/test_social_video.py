@@ -31,7 +31,7 @@ class TextTests(unittest.TestCase):
         self.assertEqual(sv.text_problems("Esta noche en Playa.\nLink in bio", "Esta noche", list(sv.PLATFORMS)), [])
 
     def test_dash_blocked(self):
-        self.assertTrue(any("dash" in p for p in sv.text_problems("Live — tonight", "t", ["facebook"])))
+        self.assertTrue(any("dash" in p for p in sv.text_problems("Live \u2014 tonight", "t", ["facebook"])))
 
     def test_instagram_link_blocked(self):
         self.assertTrue(sv.text_problems("Tickets https://x.y", "t", ["instagram"]))
