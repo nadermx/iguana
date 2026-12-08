@@ -404,7 +404,13 @@ const pixelContent = event
                       </div>
                       {
                         mapEmbedUrl ? (
-                          <div class="overflow-hidden rounded-2xl border border-black/10">
+                          <div class="relative overflow-hidden rounded-2xl border border-black/10">
+                            {/* A click anywhere on the map opens the venue's listing (mapsUrl). The embed's own
+                                "open in Maps" went to the bare coordinates the pin is drawn from, an unnamed
+                                place with no Iguana Comedy in it (owner, 2026-12-08). */}
+                            {mapsUrl ? (
+                              <a href={mapsUrl} target="_blank" rel="noopener noreferrer" class="absolute inset-0 z-10" aria-label={t(locale, "events.mapTitle", { venue: venueName })} />
+                            ) : null}
                             <iframe
                               title={t(locale, "events.mapTitle", { venue: venueName })}
                               src={mapEmbedUrl}

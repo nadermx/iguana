@@ -8,6 +8,12 @@ upstream iguana_api { server 127.0.0.1:8001; }
 {# Smaller copies of our images (src/lib/sized-image.ts). A localhost-only server resizes from the same two
    trees /media/ serves; the public /img/ location caches what it returns, so each size of each file is made once.
    Widths are a fixed list so nobody can fill the cache with arbitrary sizes. #}
+{# The path as the browser sent it, still percent-encoded, so a name with spaces or accents reaches the resizer
+   intact (a decoded $uri capture would put raw spaces in the request line). #}
+map $request_uri $iguana_img_path {
+    "~^/img/[0-9]+(?<p>/media/[^?]+)" $p;
+    default "";
+}
 proxy_cache_path /var/cache/nginx/iguana-img levels=1:2 keys_zone=iguana_img:10m max_size=2g inactive=60d use_temp_path=off;
 server {
     listen 127.0.0.1:8095;
@@ -160,8 +166,8 @@ server {
         expires 7d;
         root {{ app_dir }}/backend;
     }
-    location ~ "^/img/(320|480|640|960|1280|1920)(/media/[A-Za-z0-9._/-]+)$" {
-        proxy_pass http://127.0.0.1:8095$2?w=$1;
+    location ~ "^/img/(320|480|640|960|1280|1920)/media/" {
+        proxy_pass http://127.0.0.1:8095$iguana_img_path?w=$1;
         proxy_cache iguana_img;
         proxy_cache_key $uri;
         proxy_cache_valid 200 60d;
