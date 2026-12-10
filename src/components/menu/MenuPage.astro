@@ -31,6 +31,7 @@ const copy = {
   en: {
     eyebrow: "At the bar",
     title: "Menu",
+    minimum: "We ask for a 2 item minimum per person.",
     atTable: (n: number) => `Table ${n}`,
     intro: "Beer, cocktails and shots, from the bar.",
     introTable: "Order from your seat and a waiter brings it over, so you do not miss a punchline.",
@@ -44,6 +45,7 @@ const copy = {
   es: {
     eyebrow: "En la barra",
     title: "Menú",
+    minimum: "Pedimos un consumo mínimo de 2 bebidas por persona.",
     atTable: (n: number) => `Mesa ${n}`,
     intro: "Cerveza, cócteles y shots, de la barra.",
     introTable: "Pide desde tu lugar y un mesero te lo lleva, para que no te pierdas el remate.",
@@ -71,6 +73,7 @@ const orderHref = `/${locale}/menu/show/`;
     <h1 class="mt-4 font-display text-5xl text-neutral-950" style="font-family: var(--font-display);">
       {copy.title}
     </h1>
+    <p class="mt-4 text-lg font-semibold text-neutral-950">{copy.minimum}</p>
     {
       table ? (
         <p class="mt-4 inline-flex rounded-full bg-brand px-5 py-2 text-sm font-bold uppercase tracking-[0.3em] text-neutral-950">
