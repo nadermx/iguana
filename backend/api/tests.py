@@ -5109,6 +5109,19 @@ class DemandNoteTests(ApiTestCase):
         self.event.save()
         self.assertEqual(get(), 'Only 1% of tickets remaining.', 'never below 1')
 
+    def test_a_step_drops_that_many_points_per_seat(self):
+        from sales.models import Order, OrderItem
+
+        self.event.demand_note = 'Only {pct}% of tickets remaining for this show.'
+        self.event.demand_note_pct, self.event.demand_note_from, self.event.demand_note_step = 32, 0, 4
+        self.event.save()
+        get = lambda: self.api('get', f'/api/public/v1/events/{self.event.id}').json()['event']['demandNote']
+        self.assertEqual(get(), 'Only 32% of tickets remaining for this show.')
+        order = Order.objects.create(event=self.event, status='COMPLETED', currency='mxn', total_amount_cents=2000,
+                                     customer_email='buyer@example.com')
+        OrderItem.objects.create(order=order, ticket_type=self.ga, name='GA', quantity=2, unit_price_cents=1000)
+        self.assertEqual(get(), 'Only 24% of tickets remaining for this show.')
+
     def test_no_note_means_none(self):
         self.assertIsNone(self.api('get', f'/api/public/v1/events/{self.event.id}').json()['event']['demandNote'])
 

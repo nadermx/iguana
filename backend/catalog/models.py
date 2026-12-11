@@ -109,6 +109,9 @@ class Event(models.Model):
                                                        help_text='Starting percentage for {pct} in the note.')
     demand_note_from = models.PositiveIntegerField(null=True, blank=True,
                                                    help_text='Seats taken when that percentage was set.')
+    # Points {pct} drops per seat sold; blank = 1 (owner, 2026-12-11: 4 per ticket on Cornfields to Cenotes).
+    demand_note_step = models.PositiveSmallIntegerField(null=True, blank=True,
+                                                        help_text='Points {pct} drops per seat sold (blank = 1).')
     card_image_url = models.CharField(max_length=500, blank=True, default='', db_default='',
                                       help_text='Listing card photo; blank uses the posters. Absolute URL or /media/...')
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=DRAFT)
@@ -154,7 +157,8 @@ class Event(models.Model):
         note = self._localized(lang, self.demand_note_es, self.demand_note)
         if note and '{pct}' in note and self.demand_note_pct is not None:
             sold_since = max(0, (taken or 0) - (self.demand_note_from or 0))
-            note = note.replace('{pct}', str(max(1, self.demand_note_pct - sold_since)))
+            step = self.demand_note_step or 1
+            note = note.replace('{pct}', str(max(1, self.demand_note_pct - sold_since * step)))
         return note or None
 
     def _localized(self, lang, spanish, english):
