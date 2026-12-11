@@ -329,6 +329,7 @@ ad account `act_178760798664478`, pixel `2122037578734069`. Always:
   Meta only so far; Google and TikTok wait on API access (`docs/meta-ads.md`, "Paid-show autopilot").
 - 🚨 **Every PAID show passes `scripts/meta-show-campaign.py --show <key> preflight` before a peso is spent**, and
   optimises on custom conversion `1670646004630204` (paid checkouts), never plain InitiateCheckout.
+  🚨 **Never a price in ad copy** (owner, 2026-12-11): prices change and a live ad's text cannot; preflight FAILs one.
   One `SHOWS[...]` entry per show. Its creative is read from `IGUANA_CREATIVE_DIR` (default `~/iguana-ads/creative`),
   which is a DIFFERENT folder on each machine: the `/chat/` agent builds most shows on the VPS from
   `/home/claude/iguana-ads/creative`, so a show's clips may exist only there. Check the agent's folder and its

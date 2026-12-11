@@ -28,6 +28,7 @@ import datetime as dt
 import importlib.util
 import json
 import pathlib
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -538,6 +539,9 @@ def live_event(locale='es'):
         return json.load(response)['event']
 
 
+PRICE_RE = re.compile(r'\$\s?\d[\d,.]*|\b\d[\d,.]*\s?(?:mxn|pesos|usd|dlls?)\b', re.I)
+
+
 def preflight():
     """[(level, message)] for this show. Levels: FAIL, WARN, OK."""
     out = []
@@ -550,18 +554,17 @@ def preflight():
     add(ev.get('date') == SHOW['ends'].date().isoformat(), 'FAIL',
         f'event date {ev.get("date")} matches the ad window ending {SHOW["ends"]:%Y-%m-%d}')
     first_line = SHOW['copy']['message'].split('\n')[0].lower()
+    copy_text = ' '.join(SHOW['copy'].get(k, '') for k in ('message', 'title', 'description'))
     if SHOW.get('free'):
         add(ev.get('priceFrom') == 0, 'FAIL', f'the page sells free seats (priceFrom {ev.get("priceFrom")})')
-        add('gratis' in first_line and '$' not in SHOW['copy']['message'], 'FAIL',
-            'the ad\'s FIRST line says it is free, and the ad names no price')
+        add('gratis' in first_line, 'FAIL', 'the ad\'s FIRST line says it is free')
     else:
         add(not ev.get('payAtDoor'), 'FAIL', 'tickets are paid on the site, with no pay-at-the-door option')
-        if SHOW['copy'].get('price_in_title'):
-            add('$' in SHOW['copy']['title'], 'FAIL', 'the owner\'s copy names no price, so the HEADLINE states it')
-        else:
-            add(('$' in first_line or 'mxn' in first_line), 'FAIL', 'the ad\'s FIRST line states the price')
         add('puerta' not in first_line, 'FAIL', 'the ad does not promise paying at the door')
-        add('$' in (SHOW['copy']['title'] + SHOW['copy']['description']), 'WARN', 'the headline or link line carries the price')
+    # Owner, 2026-12-11: never a price in the ad copy. A price changes (El Güero Cocom went 300 -> 250 the day
+    # before) and Meta cannot edit a live ad's text without sending it back through review and learning.
+    named = PRICE_RE.findall(copy_text)
+    add(not named, 'FAIL', 'the ad copy names no price (the page carries it)' + (f' (found {", ".join(named)})' if named else ''))
     description = (ev.get('description') or '') + ' ' + (ev.get('longDescription') or '')
     add(len(description.strip()) >= 60, 'FAIL', f'the Spanish page says what the show is ({len(description.strip())} chars)')
     add(bool(ev.get('imageUrl')), 'FAIL', 'the page has a poster')

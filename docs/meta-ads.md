@@ -51,7 +51,11 @@ bought 345 clicks, 6 checkout starts and 1 sale). `scripts/meta-show-campaign.py
 them against the live page, and `apply` refuses on any FAIL (`--force` only with a stated reason):
 1. **Tickets are paid ON THE SITE, never at the door** (owner, 2026-09-28, reversing a pay-at-the-door option
    tried for an hour on Improvincia). No `pay_at_door` ticket type on a paid show; preflight FAILs one.
-2. **Price in the ad's FIRST line**: the feed hides the rest behind "... más".
+2. **No price anywhere in the ad copy** (owner, 2026-12-11; this replaced "price in the FIRST line"). A price
+   changes (El Güero Cocom went 300 to 250 MXN the day before the show) and Meta cannot edit a live ad's text
+   without sending it back through review and learning; the landing page carries the price. Preflight FAILs
+   any `$300`, `250 MXN` or `300 pesos` in the message, headline or link line. Older `SHOWS` entries still
+   carry prices and fail it; rewrite their copy before reusing one.
 3. **The event date must equal the flyer's** (Improvincia's page said the 3rd, the flyer the 2nd).
 4. **The flyer must not route bookings elsewhere.** The promoter's flyer printed their WhatsApp ("RESERVAS:
    998 844 7132"), which sends buyers around the page and hides every sale from Meta. Record what was checked
