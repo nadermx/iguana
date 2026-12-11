@@ -5113,6 +5113,28 @@ class DemandNoteTests(ApiTestCase):
         self.assertIsNone(self.api('get', f'/api/public/v1/events/{self.event.id}').json()['event']['demandNote'])
 
 
+class HideCounterTests(ApiTestCase):
+    """A night tagged hide-counter shows no seat count to visitors (owner, 2026-12-11), while ads and stats keep it."""
+
+    def test_the_tag_blanks_the_counter_everywhere_a_visitor_looks(self):
+        from sales.demand import demand
+
+        self.event.tags = ['hide-counter']
+        self.event.save()
+        one = self.api('get', f'/api/public/v1/events/{self.event.id}').json()['event']
+        listed = [e for e in self.api('get', '/api/public/v1/events').json()['events'] if e['id'] == self.event.id]
+        self.assertIsNone(one['demand'])
+        self.assertIsNone(listed[0]['demand'])
+        page = self.client.get(f'/embed/event/{self.event.id}').content.decode()
+        self.assertIn('"demand": null', page)
+        self.assertIn('"hideCounter": true', page)
+        self.assertEqual(demand(self.event)['capacity'], 3, 'the real count still exists for ads and /stats/')
+
+    def test_untagged_nights_keep_their_counter(self):
+        one = self.api('get', f'/api/public/v1/events/{self.event.id}').json()['event']
+        self.assertEqual(one['demand']['capacity'], 3)
+
+
 class AdPlacementsTests(TestCase):
     """Every Meta ad set that can spend stays on Facebook and Instagram (2026-11-30: Audience Network took 86% of
     the open mic spend from 22 Nov for almost no bookings)."""

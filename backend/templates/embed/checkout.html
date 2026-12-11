@@ -313,7 +313,7 @@
       // Free is a word, not "$0.00 MXN". A reservation that costs nothing must not display like a price of zero.
       meta.textContent = t.soldOut ? T("Sold out") : (price ? money(price) : T("Free")) + (t.payAtDoor ? " · " + T("pay at the door") : "") +
         (t.memberAccess === "MEMBERS_ONLY" ? " · " + T("members only") : "") +
-        (t.remaining != null && t.remaining <= 20 ? " · " + T("{0} left", t.remaining) : "");
+        (!ev.hideCounter && t.remaining != null && t.remaining <= 20 ? " · " + T("{0} left", t.remaining) : "");
       info.appendChild(name); info.appendChild(meta);
       var ctl = document.createElement("div"); ctl.className = "qty";
       var minus = document.createElement("button"); minus.type = "button"; minus.className = "minus"; minus.textContent = "−"; minus.setAttribute("aria-label", T("Remove one {0}", t.name));

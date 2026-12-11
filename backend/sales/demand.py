@@ -43,6 +43,21 @@ def _seats(rows):
     return total or 0
 
 
+# An event tagged this shows no seat counter anywhere a visitor looks (event page, listings, checkout), for a
+# night the owner would rather not show filling slowly (owner, 2026-12-11). Ads, /stats/ and the past-show summary
+# still read the real count; only what the public API serialises is blanked.
+HIDE_COUNTER_TAG = 'hide-counter'
+
+
+def counter_hidden(event):
+    return HIDE_COUNTER_TAG in (getattr(event, 'tags', None) or [])
+
+
+def public(event, room):
+    """`room` as a visitor may see it: None when the owner hid the counter for this night."""
+    return None if counter_hidden(event) else room
+
+
 def demand(event):
     """{'capacity', 'taken', 'left', 'recent', 'recentWindow'} or None when the night tracks no capacity."""
     if event is None:

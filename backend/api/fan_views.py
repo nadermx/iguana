@@ -14,7 +14,7 @@ from crm.geo import LOOPBACK, client_ip, remember_locale
 from crm.models import Contact
 from sales.i18n import locale_from_request, normalize, tr
 from sales.models import CreditTransfer, LoginToken, Membership, MembershipPlan, Order, RedeemCode
-from sales.demand import demand
+from sales.demand import counter_hidden, demand, public as public_demand
 from sales.services import (clean_email, current_membership, member_unit_price, stripe_client, stripe_enabled,
                             upsert_contact, wallets_available)
 
@@ -282,7 +282,8 @@ def fan_event_json(event, contact, lang='en'):
         'city': venue.city if venue else '', 'country': venue.country if venue else '',
         'venueTimeZone': venue.time_zone if venue else 'America/Cancun', 'currency': event.currency,
         'language': event.language, 'embedUrl': f'{ticket_url}?embedded=1', 'checkoutUrl': ticket_url,
-        'ticketTypes': types, 'isMember': membership is not None, 'demand': room,
+        'ticketTypes': types, 'isMember': membership is not None, 'demand': public_demand(event, room),
+        'hideCounter': counter_hidden(event),
         'demandNote': event.demand_note_for(lang, (room or {}).get('taken')),
     }
     if event.ticketing_type == 'EXTERNAL' and event.external_ticket_url:
