@@ -364,7 +364,8 @@ ad account `act_178760798664478`, pixel `2122037578734069`. Always:
   signed out. Logins are in `~/.credentials/vpsorg/iguanacomedy/` (`iguana` is the owner superuser).
 - Staff pages: `/reservations/` (emails only for `can_see_the_money`), `/reservas/` (the door list, in Spanish),
   `/scan/` (a good scan marks the ticket in the same breath; nobody has ever been checked in, so `checked_in_at`
-  says nothing about attendance), `/stats/`, `/revenue/`.
+  says nothing about attendance), `/stats/` (its latest five `/menu/` suggestions link to `/stats/suggestions/`,
+  the paginated list without spam), `/revenue/`.
 - Rules for all of these:
   - 🚨 Test at 320px (`tests/mobile-sweep.mjs`), and make Playwright text checks case-insensitive (CSS uppercases).
   - 🚨 **Poll, never push**: gunicorn has three SYNC workers, so SSE or long-poll would take the checkout down.
