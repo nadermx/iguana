@@ -1,0 +1,32 @@
+{% extends "embed/base.html" %}
+{% load showtime %}
+{% block title %}{% t lang "Suggestions" %} · Iguana Comedy{% endblock %}
+{% block head %}
+<style>
+  .wrap { max-width: 900px; }
+  .win { border: 1px solid var(--line); border-radius: 18px; background: #fff; padding: 14px 16px; }
+  .note { font-size: .82rem; color: var(--muted); line-height: 1.5; margin: 0; }
+  .none { color: var(--muted); font-style: italic; }
+  {% include "embed/_suggestion_style.css" %}
+  .pages { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; font-size: .9rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="stack">
+  <div>
+    <p class="eyebrow"><a href="/stats/">{% t lang "Back to stats" %}</a></p>
+    <h1>{% t lang "Suggestions" %}</h1>
+    <p class="note">{% t lang "What guests wrote in the box under the menu, newest first." %}</p>
+  </div>
+  <section class="win">
+    {% include "embed/_suggestion_rows.html" %}
+    {% if page.paginator.num_pages > 1 %}
+      <nav class="pages">
+        <span>{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% t lang "Newer" %}</a>{% endif %}</span>
+        <span class="note">{% t lang "Page {0} of {1}" page.number page.paginator.num_pages %}</span>
+        <span>{% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% t lang "Older" %}</a>{% endif %}</span>
+      </nav>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

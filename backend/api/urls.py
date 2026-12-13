@@ -27,6 +27,7 @@ urlpatterns = [
     path('revenue/', revenue_views.revenue),
     path('reservations/', reservations_views.reservations, name='reservations'),
     path('stats/', stats_views.stats, name='stats'),
+    path('stats/suggestions/', stats_views.suggestions, name='stats-suggestions'),
     # The owner's chat with the Claude Code instance that runs the site (docs/chat-agent.md). Superusers only.
     path('chat/', chat_views.chat, name='chat'),
     path('chat/send/', chat_views.send, name='chat-send'),

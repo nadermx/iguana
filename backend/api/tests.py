@@ -12,7 +12,7 @@ from django.core import mail
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from catalog.models import Artist, Event, FormEndpoint, LineupEntry, TicketType, Venue
+from catalog.models import Artist, Event, FormEndpoint, FormSubmission, LineupEntry, TicketType, Venue
 from crm.models import Contact
 from sales.models import LoginToken, Membership, MembershipPlan, Order, OrderItem, Ticket
 
@@ -5228,6 +5228,50 @@ class AdPlacementsTests(TestCase):
         self.assertIn('REFUSED', lines[0])
         self.run_with([self.adset('1')], refuse=True)
         self.assertEqual(len(mail.outbox), 1)
+
+
+class StatsSuggestionsTests(ApiTestCase):
+    """/stats/ shows the latest five menu suggestions and links to all of them, paginated (owner, 2026-12-12)."""
+
+    def setUp(self):
+        super().setUp()
+        from django.contrib.auth import get_user_model
+        from datetime import timedelta as _td
+
+        endpoint, _ = FormEndpoint.objects.get_or_create(slug='menu-feedback', defaults={'intent': 'custom'})
+        now = timezone.now()
+        for i in range(30):
+            FormSubmission.objects.create(endpoint=endpoint, email='', fields={'message': f'idea number {i:02d}',
+                                          'locale': 'es', 'table': '7'}, created_at=now - _td(minutes=60 - i))
+        FormSubmission.objects.create(endpoint=endpoint, email='', fields={'message': 'buy cheap pills'},
+                                      context={'spam': 'link'}, handled=True, created_at=now)
+        user = get_user_model().objects.create_user('owner', password='x', is_staff=True, is_superuser=True)
+        self.client.force_login(user)
+
+    def test_stats_shows_the_latest_five_and_links_to_all(self):
+        page = self.client.get('/stats/').content.decode()
+        for i in range(25, 30):
+            self.assertIn(f'idea number {i:02d}', page)
+        self.assertNotIn('idea number 24', page)
+        self.assertNotIn('cheap pills', page)  # what the spam gate caught was never shown to anybody
+        self.assertIn('/stats/suggestions/', page)
+        self.assertIn('See all 30', page)
+
+    def test_the_full_list_pages_through_every_one(self):
+        first = self.client.get('/stats/suggestions/').content.decode()
+        self.assertIn('idea number 29', first)
+        self.assertIn('Page 1 of 2', first)
+        self.assertIn('table 7', first)
+        second = self.client.get('/stats/suggestions/?page=2').content.decode()
+        self.assertIn('idea number 00', second)
+        self.assertNotIn('idea number 29', second)
+        self.assertNotIn('cheap pills', first + second)
+
+    def test_plain_staff_cannot_read_them(self):
+        from django.contrib.auth import get_user_model
+
+        self.client.force_login(get_user_model().objects.create_user('barkeep3', password='x', is_staff=True))
+        self.assertEqual(self.client.get('/stats/suggestions/').status_code, 302)
 
 
 class MenuFeedbackTests(ApiTestCase):

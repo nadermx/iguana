@@ -69,6 +69,7 @@
   .funnel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; text-align: center; }
   .funnel .kind { margin: 2px 0 0; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
   .none { color: var(--muted); font-style: italic; }
+  {% include "embed/_suggestion_style.css" %}
 </style>
 {% endblock %}
 {% block content %}
@@ -264,6 +265,15 @@
       {% endif %}
     </section>
   {% endif %}
+
+  <section class="win" id="suggestions">
+    <h2>{% t lang "What guests are asking for" %}</h2>
+    <p class="note">{% t lang "From the box under the menu. The latest five." %}</p>
+    {% with rows=suggestions %}{% include "embed/_suggestion_rows.html" %}{% endwith %}
+    {% if suggestions_total > suggestions|length %}
+      <p class="note"><a href="/stats/suggestions/">{% t lang "See all {0}" suggestions_total %}</a></p>
+    {% endif %}
+  </section>
 
   <section class="win">
     <h2>{% t lang "Everything else" %}</h2>

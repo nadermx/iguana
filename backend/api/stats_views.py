@@ -313,6 +313,49 @@ def _room():
     }
 
 
+# What guests have told us they want, from the "What are we missing?" box under /menu/ (owner, 2026-12-12: "the
+# recommendations and suggestions"). A tuple so another suggestion form can join the same list later.
+SUGGESTION_FORMS = ('menu-feedback',)
+SUGGESTIONS_PER_PAGE = 25
+
+
+def _suggestions():
+    """Newest first, without the ones the spam gate caught: those were never shown to anybody, so not here either."""
+    from catalog.models import FormSubmission
+
+    return (FormSubmission.objects.filter(endpoint__slug__in=SUGGESTION_FORMS)
+            .exclude(context__has_key='spam').order_by('-created_at'))
+
+
+def _suggestion_rows(submissions):
+    rows = []
+    for s in submissions:
+        fields = s.fields if isinstance(s.fields, dict) else {}
+        rows.append({
+            'id': s.pk,
+            'when': s.created_at.astimezone(CANCUN),
+            'message': str(fields.get('message', '')).strip(),
+            'locale': fields.get('locale', ''),
+            'table': str(fields.get('table', '') or '').strip(),
+            'email': s.email,
+        })
+    return rows
+
+
+@user_passes_test(can_see_the_money, login_url='/admin/login/')
+@staff_member_required
+def suggestions(request):
+    """Every suggestion we have had, a page at a time. /stats/ shows the latest five and links here."""
+    from django.core.paginator import Paginator
+
+    page = Paginator(_suggestions(), SUGGESTIONS_PER_PAGE).get_page(request.GET.get('page'))
+    return render(request, 'embed/stats_suggestions.html', {
+        'lang': lang_from_request(request),
+        'page': page,
+        'rows': _suggestion_rows(page.object_list),
+    })
+
+
 @user_passes_test(can_see_the_money, login_url='/admin/login/')
 @staff_member_required
 def stats(request):
@@ -351,4 +394,6 @@ def stats(request):
         'day_fraction': round(((now.hour * 60 + now.minute) / (24 * 60)) * 100),
         'reported_today': reported,
         'ours_today': ours,
+        'suggestions': _suggestion_rows(_suggestions()[:5]),
+        'suggestions_total': _suggestions().count(),
     })

@@ -1,0 +1,14 @@
+{% load showtime %}
+<ul class="suggestions">
+  {% for s in rows %}
+    <li id="s{{ s.id }}">
+      <p class="said">{{ s.message|linebreaksbr }}</p>
+      <p class="who">
+        {{ s.when|date:"D j M Y · H:i" }}{% if s.locale %} · {{ s.locale|upper }}{% endif %}{% if s.table %} · {% t lang "table {0}" s.table %}{% endif %}
+        · {% if s.email %}<a href="mailto:{{ s.email }}">{{ s.email }}</a>{% else %}{% t lang "no email" %}{% endif %}
+      </p>
+    </li>
+  {% empty %}
+    <li class="none">{% t lang "No suggestions yet." %}</li>
+  {% endfor %}
+</ul>
