@@ -183,7 +183,7 @@ const emphasized =
           {t(locale, "events.offeredIn").replace("{language}", languageLabel)}
         </p>
         {/* A price for something nobody can buy is noise, and the demand bar under it read as an invitation. */}
-        {priceLabel && !soldOut ? <p class="text-sm font-medium opacity-[0.9]">{priceLabel}</p> : null}
+        {priceLabel && !soldOut && evt.status !== "postponed" ? <p class="text-sm font-medium opacity-[0.9]">{priceLabel}</p> : null}
         {
           shownDemand ? (
             <DemandLines demand={shownDemand} tone={emphasized ? "dark" : "light"} class="mx-auto max-w-xs" />

@@ -87,6 +87,10 @@ export type DemandLine = {
 export function demandLine(evt: KintanaPublicEvent, locale: Locale): DemandLine | null {
   const d = eventDemand(evt);
   if (!d) return null;
+  // A postponed or cancelled night is not filling: "2 reserved in the last day" beside "Postponed" reads as an
+  // error and invites a sale the checkout will refuse (Brian Lara, 2026-12-13).
+  const status = (evt as unknown as { status?: string }).status;
+  if (status === "postponed" || status === "cancelled") return null;
 
   /**
    * 🚨 A night marked sold out IS sold out, whatever the seat count says. The two disagree all the time and
