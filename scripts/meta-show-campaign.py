@@ -360,7 +360,9 @@ SHOWS['rah'] = {
     # "Based on the Zach McGovern one" (owner, 2026-12-14), aiming optimistically at 60 of 80 seats, the last paid
     # show before Christmas. English shows have cost 82 (Cornfields) to 174 (Zach) MXN of ads per seat sold, so
     # about 100 a seat: 60 x 100 = 6,000 MXN for the run (built Monday 14 Dec, about 6.3 days).
-    'lifetime_budget': 600000,            # centavos: 6,000.00 MXN
+    # 2026-12-14, owner: lowered to 4,000 the same day. Cornfields' 82 a seat came from spending less on the same
+    # small English audience (frequency 1.9 against Zach's 2.4); raise mid-week if seats sell at that cost.
+    'lifetime_budget': 400000,            # centavos: 4,000.00 MXN
     # Zach's targeting, which sold: Playa 40km, English locales, no interests, 25 to 64, Facebook and Instagram.
     'geo': SHOWS['zach']['geo'],
     'locales': openmic.ENGLISH_LOCALES,
