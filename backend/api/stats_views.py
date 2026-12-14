@@ -209,16 +209,19 @@ def _open_mic_to_paid():
     the order and by the pageviews that arrived carrying it, so the follow-on link's own pull is visible.
     """
     from crm.models import TrackedEvent
-    from sales.sharing import CROSS_SELL_REFS, TOUCHPOINTS, is_open_mic
+    from sales.sharing import CROSS_SELL_REFS, MIC_REFS, TOUCHPOINTS, is_open_mic
 
     first_mic, paid = {}, {}
-    via_link = {ref: 0 for ref in CROSS_SELL_REFS}
+    via_link = {ref: 0 for ref in CROSS_SELL_REFS + MIC_REFS}
     orders = (Order.objects.filter(status=Order.COMPLETED, source='').exclude(event__isnull=True)
               .exclude(customer_email__startswith='e2e-').select_related('event').order_by('created_at'))
     for order in orders:
         who = order.contact_id or (order.customer_email or '').lower()
         if is_open_mic(order.event):
             first_mic.setdefault(who, order.created_at)
+            ref = (order.attribution or {}).get('ref', '')
+            if ref in MIC_REFS:  # an open mic seat reserved from the link a paid booking was shown
+                via_link[ref] += 1
         elif (order.total_amount_cents or 0) - (order.pay_at_door_cents or 0) > 0:
             paid.setdefault(who, []).append(order.created_at)
             ref = (order.attribution or {}).get('ref', '')
@@ -226,7 +229,7 @@ def _open_mic_to_paid():
                 via_link[ref] += 1
     crossed = sum(1 for who, at in first_mic.items() if any(when > at for when in paid.get(who, [])))
     clicks = {ref: TrackedEvent.objects.filter(kind='pageview', url__contains=f'ref={ref}').count()
-              for ref in CROSS_SELL_REFS}
+              for ref in CROSS_SELL_REFS + MIC_REFS}
     return {
         'bookers': len(first_mic),
         'crossed': crossed,
@@ -237,6 +240,7 @@ def _open_mic_to_paid():
         # one sentence /stats/ prints per kind.
         'links': {kind: [n for t in TOUCHPOINTS for n in (clicks[f'{kind}-{t}'], via_link[f'{kind}-{t}'])]
                   for kind in ('om', 'show')},
+        'mic_links': [n for ref in MIC_REFS for n in (clicks[ref], via_link[ref])],
     }
 
 

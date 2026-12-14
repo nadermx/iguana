@@ -26,7 +26,8 @@ from .i18n import normalize, tr
 from .links import order_url, public_base
 from .models import Order
 from .services import DATE_FORMATS
-from .sharing import is_open_mic, offer_lines, paid_show_offers, share_url, show_up_line, tonight_has_room
+from .sharing import (is_open_mic, offer_lines, open_mic_lines, paid_show_offers, share_url, show_up_line,
+                      tonight_has_room)
 
 log = logging.getLogger(__name__)
 
@@ -120,6 +121,7 @@ def message_for(order, now=None):
                   tr(lang, 'Bringing someone tonight? Send them this and they can get their own ticket:'), invite]
     # The paid shows coming up, built now: a show added after they booked reaches them here (owner, 2026-12-07).
     lines += offer_lines(order, paid_show_offers(order, 'remind'))
+    lines += open_mic_lines(order, 'remind')  # paid bookings only, ref=mic-remind (owner, 2026-12-13)
     lines += ['', tr(lang, 'See you there,'), 'Iguana Comedy', 'iguanacomedy.com']
     subject = tr(lang, 'Tonight: {0}', order.event_name)
     return subject, '\n'.join(lines)

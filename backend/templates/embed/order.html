@@ -114,6 +114,15 @@
         </div>
       </section>
     {% endif %}
+    {% if open_mic %}
+      <section class="card invite">
+        <h2>{% t lang "Free open mic" %}</h2>
+        <p class="muted">{{ open_mic.text }}</p>
+        <div class="invite-actions">
+          <a class="btn ghost" href="{{ open_mic.url }}">{% t lang "Reserve a free seat" %}</a>
+        </div>
+      </section>
+    {% endif %}
     {% if paid_shows %}
       <div class="next-show"><p>{{ paid_shows_heading }}</p>
         <ul>{% for s in paid_shows %}

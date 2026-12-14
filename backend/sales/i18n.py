@@ -441,6 +441,18 @@ ES = {
     'Delivered': 'Entregado',
     'This page refreshes itself. A table disappears once it is marked delivered.':
         'Esta página se actualiza sola. Una mesa desaparece al marcarla como entregada.',
+    # The open mic, offered after a paid booking (sales/sharing.py open_mic_offer, templates/embed/order.html)
+    'We also run a free open mic every week. The next one in Spanish is {0}, doors at {1}.':
+        'También tenemos un open mic gratis cada semana. El próximo en español es el {0}, puertas a las {1}.',
+    'We also run a free open mic every week. The next one in English is {0}, doors at {1}.':
+        'También tenemos un open mic gratis cada semana. El próximo en inglés es el {0}, puertas a las {1}.',
+    'We also run a free open mic every week. The next one in Spanish is {0}.':
+        'También tenemos un open mic gratis cada semana. El próximo en español es el {0}.',
+    'We also run a free open mic every week. The next one in English is {0}.':
+        'También tenemos un open mic gratis cada semana. El próximo en inglés es el {0}.',
+    'Free open mic': 'Open mic gratis',
+    'Open mic links after a paid show booking, clicks and open mic reservations: order page {0} and {1}, confirmation {2} and {3}, day-of reminder {4} and {5}.':
+        'Enlaces al open mic tras una compra de show pagado, clics y reservas de open mic: página del pedido {0} y {1}, confirmación {2} y {3}, recordatorio del día {4} y {5}.',
     'Bringing someone?': '¿Vienes con alguien?',
     'These nights fill up. Send this to whoever you want to bring and they can reserve their own free seat.':
         'Estas noches se llenan. Manda esto a quien quieras traer y aparta su lugar gratis.',

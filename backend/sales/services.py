@@ -15,7 +15,8 @@ from crm.models import Contact
 from sales.ad_reporting import report_purchase
 from sales.i18n import normalize, tr
 from sales.links import order_url
-from sales.sharing import cancel_line, is_open_mic, offer_lines, paid_show_offers, share_url, show_up_line
+from sales.sharing import (cancel_line, is_open_mic, offer_lines, open_mic_lines, paid_show_offers, share_url,
+                           show_up_line)
 from sales.models import Membership, Order, OrderItem, Ticket
 
 
@@ -337,6 +338,8 @@ def send_order_confirmation(order):
     # The paid shows coming up in that night's language, for either kind of booking (owner, 2026-10-09 and
     # 2026-12-07). Tracked by ref=om-email / show-email.
     lines += offer_lines(order, paid_show_offers(order, 'email'))
+    # A paid booking also hears about the free open mic (owner, 2026-12-13), tracked by ref=mic-email.
+    lines += open_mic_lines(order, 'email')
     lines += ['', tr(lang, 'See you there,'), 'Iguana Comedy', 'iguanacomedy.com']
     # fail_silently, because this runs on_commit and therefore inside the request: an address the mail server
     # refuses would otherwise raise SMTPRecipientsRefused straight through a checkout that had ALREADY created

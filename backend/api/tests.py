@@ -4985,7 +4985,8 @@ class OpenMicToPaidShowTests(ApiTestCase):
         order = Order.objects.create(event=self.show, event_name='Manu en Playa', customer_email='buyer@example.com',
                                      locale='es', status=Order.COMPLETED, total_amount_cents=25000, currency='mxn')
         send_order_confirmation(order)
-        self.assertNotIn('lugar gratis', mail.outbox[-1].body)
+        # The invite to a friend is for a ticket; the only free seat named is the open mic's, with its own link.
+        self.assertNotIn('su propio lugar gratis', mail.outbox[-1].body)
         self.assertIn('su propio boleto', mail.outbox[-1].body)
 
     def test_ref_is_kept_on_the_order_and_stats_count_the_crossover(self):
@@ -5000,6 +5001,58 @@ class OpenMicToPaidShowTests(ApiTestCase):
         stats = _open_mic_to_paid()
         self.assertEqual((stats['bookers'], stats['crossed'], stats['sold_page']), (2, 1, 1))
 
+
+
+class PaidShowToOpenMicTests(OpenMicToPaidShowTests):
+    """A paid booking hears about the free open mic on the order page, the confirmation and the day-of reminder
+    (owner, 2026-12-13), and /stats/ counts the reservations those links made."""
+
+    def test_the_paid_order_page_confirmation_and_reminder_name_the_open_mic(self):
+        from sales.reminders import message_for
+        from sales.services import send_order_confirmation
+        order = Order.objects.create(event=self.show, event_name='Manu en Playa', customer_email='buyer@example.com',
+                                     customer_name='Ada', locale='es', status=Order.COMPLETED,
+                                     total_amount_cents=25000, currency='mxn')
+        page = self.client.get(f'/orders/{order.public_view_token}/').content.decode()
+        self.assertIn('Open mic gratis', page)
+        self.assertIn('/es/open-mic/?night=es&amp;date=', page)
+        self.assertIn('ref=mic-thanks', page)
+        send_order_confirmation(order)
+        body = mail.outbox[-1].body
+        self.assertIn('También tenemos un open mic gratis cada semana. El próximo en español es el', body)
+        self.assertIn('ref=mic-email', body)
+        _, reminder = message_for(order)
+        self.assertIn('ref=mic-remind', reminder)
+
+    def test_the_night_in_the_shows_language_wins_and_english_reads_english(self):
+        from sales.sharing import open_mic_offer
+        Event.objects.create(name='Open Mic Night', slug='mic-en', status=Event.ACTIVE, venue=self.venue,
+                             language='en', doors_open='20:00', date=timezone.now() + timedelta(days=1),
+                             tags=['open-mic'])
+        self.show.language = 'en'
+        self.show.save()
+        offer = open_mic_offer(Order(event=self.show, locale='en', status=Order.COMPLETED), 'thanks')
+        self.assertIn('The next one in English is', offer['text'])
+        self.assertIn('doors at 8', offer['text'])
+        self.assertIn('/en/open-mic/?night=en', offer['url'])
+
+    def test_an_open_mic_booking_a_given_back_seat_or_a_full_night_gets_none(self):
+        from sales.sharing import open_mic_offer
+        self.assertIsNone(open_mic_offer(self.book_mic(), 'email'))
+        paid = Order(event=self.show, locale='es', status=Order.COMPLETED, released_at=timezone.now())
+        self.assertIsNone(open_mic_offer(paid, 'email'))
+        paid.released_at = None
+        self.seat.sold_elsewhere = 80
+        self.seat.save()
+        self.assertIsNone(open_mic_offer(paid, 'email'))
+
+    def test_stats_count_open_mic_seats_reserved_from_the_link(self):
+        from api.stats_views import _open_mic_to_paid
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(f'/api/checkout/{self.mic.id}/start', data=json.dumps(
+                {'items': {self.seat.id: 1}, 'name': 'Ada', 'email': 'fan@example.com', 'lang': 'es',
+                 'attribution': {'ref': 'mic-email'}}), content_type='application/json')
+        self.assertEqual(_open_mic_to_paid()['mic_links'], [0, 0, 0, 1, 0, 0])
 
 class EventGalleryTests(ApiTestCase):
     """Photos around an event's description: alt text in the reader's language, a section for each, and an

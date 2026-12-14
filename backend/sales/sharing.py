@@ -199,6 +199,74 @@ def offer_lines(order, offers, lang=None):
     return lines
 
 
+# ---------------------------------------------------------------- the open mic, offered after a PAID booking
+#
+# The other direction (owner, 2026-12-13): somebody who has just paid for a headliner has shown they will come
+# out for comedy, and most of them have never heard that there is a free night every week. The order page, the
+# confirmation and the day-of reminder name the next open mic (the morning-after note already points there).
+# Refs are `mic-` + touchpoint; /stats/ counts the clicks and the open mic reservations they made.
+MIC_TOUCHPOINTS = ('thanks', 'email', 'remind')
+MIC_REFS = tuple(f'mic-{t}' for t in MIC_TOUCHPOINTS)
+
+
+def next_open_mic(language):
+    """The next public open mic with room, in this language when there is one coming, else the soonest."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from catalog.models import Event
+    from sales.demand import demand_for
+
+    # Tags are a JSONField, filtered in Python: `tags__contains` is Postgres-only and every test runs on SQLite.
+    mics = [e for e in Event.objects.filter(status=Event.ACTIVE, date__gte=timezone.now() - timedelta(days=1))
+            .order_by('date')[:60] if is_open_mic(e) and e.is_public and not is_past(e)]
+    room = demand_for(mics)
+    mics = [e for e in mics if room.get(e.id, {}).get('left', 1) > 0]
+    same = [e for e in mics if normalize(e.language) == normalize(language)]
+    return (same or mics or [None])[0]
+
+
+def open_mic_offer(order, touchpoint, lang=None):
+    """{'text', 'url', 'event'} naming the next open mic, for a paid booking only; None otherwise."""
+    from django.utils import formats, translation
+
+    from api.templatetags.showtime import clock12
+
+    event = order.event
+    if not event or is_open_mic(event) or order.released_at or touchpoint not in MIC_TOUCHPOINTS:
+        return None
+    mic = next_open_mic(getattr(event, 'language', '') or order.locale)
+    if not mic:
+        return None
+    lang = normalize(lang or order.locale)
+    night = normalize(mic.language or lang)
+    local = mic.date.astimezone(CANCUN)
+    with translation.override(lang):
+        when = formats.date_format(local, SHORT_DATES[lang])
+    # One whole sentence per case, so the Spanish is a sentence and not fragments around a slot.
+    if mic.doors_open:
+        doors = clock12(mic.doors_open, lang)
+        text = (tr(lang, 'We also run a free open mic every week. The next one in Spanish is {0}, doors at {1}.', when, doors)
+                if night == 'es' else
+                tr(lang, 'We also run a free open mic every week. The next one in English is {0}, doors at {1}.', when, doors))
+    else:
+        text = (tr(lang, 'We also run a free open mic every week. The next one in Spanish is {0}.', when)
+                if night == 'es' else
+                tr(lang, 'We also run a free open mic every week. The next one in English is {0}.', when))
+    url = f'{base_url()}{OPEN_MIC_PATH[lang]}?night={night}&date={local.date().isoformat()}&ref=mic-{touchpoint}'
+    return {'text': text, 'url': url, 'event': mic}
+
+
+def open_mic_lines(order, touchpoint, lang=None):
+    """The plain-text block for the emails: the sentence, the ask, the link."""
+    offer = open_mic_offer(order, touchpoint, lang)
+    if not offer:
+        return []
+    lang = normalize(lang or order.locale)
+    return ['', offer['text'], tr(lang, 'Reserve a free seat: {0}', offer['url'])]
+
+
 def tonight_has_room(order):
     """Whether a friend could still get in: no invite for a full night."""
     from sales.demand import demand_for
