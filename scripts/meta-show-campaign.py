@@ -351,6 +351,42 @@ SHOWS['brian'] = {
 }
 
 
+SHOWS['rah'] = {
+    'slug': 'rah-nimmy-the-talking-stage-playa-del-carmen',
+    'name': 'Rah Nimmy',
+    'link': f'{openmic.SITE}/en/events/rah-nimmy-the-talking-stage-playa-del-carmen/',
+    # Sunday 20 December, doors 7, show 8. Stops an hour before doors.
+    'ends': dt.datetime(2026, 12, 20, 18, 0, tzinfo=CANCUN),
+    # "Based on the Zach McGovern one" (owner, 2026-12-14), aiming optimistically at 60 of 80 seats, the last paid
+    # show before Christmas. English shows have cost 82 (Cornfields) to 174 (Zach) MXN of ads per seat sold, so
+    # about 100 a seat: 60 x 100 = 6,000 MXN for the run (built Monday 14 Dec, about 6.3 days).
+    'lifetime_budget': 600000,            # centavos: 6,000.00 MXN
+    # Zach's targeting, which sold: Playa 40km, English locales, no interests, 25 to 64, Facebook and Instagram.
+    'geo': SHOWS['zach']['geo'],
+    'locales': openmic.ENGLISH_LOCALES,
+    'interests': [],
+    'age': SHOWS['zach']['age'],
+    'placements': SHOWS['zach']['placements'],
+    # The owner's three cuts (gringo 16s, covid 22s, tacos 36s), each "STAND UP COMEDY IN PLAYA!", "INTERNATIONAL
+    # COMEDIAN: RAH NIMMY", "SUNDAY DECEMBER 20", the club and address, "GET YOUR TICKETS HERE". Clips only.
+    'videos': ['rah-gringo-9x16.mp4', 'rah-covid-9x16.mp4', 'rah-tacos-9x16.mp4'],
+    'image': None,
+    'story_image': None,
+    'copy': {
+        # No price anywhere in the copy (owner, 2026-12-11): the page carries it.
+        'message': ('International comedian Rah Nimmy brings his stand-up to Playa del Carmen on Sunday December '
+                    '20! An Indian-American comic who has performed across the US, Europe, Latin America, Africa '
+                    'and Asia, with a debut special, The Talking Stage, recorded in Mexico City.\n\n'
+                    'The last big comedy night before Christmas at Iguana Comedy, the comedy club in downtown Playa. '
+                    'Doors 7:00 pm, show 8:00 pm. Limited seats, get your tickets here in a minute.'),
+        'title': 'Rah Nimmy · live in Playa',
+        'description': 'Sun Dec 20 · 8:00 pm · Iguana Comedy',
+    },
+    # Checked by eye 2026-12-14 in all three clips: "SUNDAY DECEMBER 20", "IGUANA COMEDY CLUB", the address,
+    # "GET YOUR TICKETS HERE", no phone, no price on screen or in the copy.
+    'flyer': {'date': 'December 20', 'price': '200 MXN (on the page only)'},
+}
+
 def _chosen_show(argv):
     """`--show <key>` from the command line, taken before argparse because the names below depend on it."""
     if '--show' in argv and argv.index('--show') + 1 < len(argv):
