@@ -9,6 +9,7 @@ import dmSansLatinItalic from "@fontsource-variable/dm-sans/files/dm-sans-latin-
 import dmSansLatinExtItalic from "@fontsource-variable/dm-sans/files/dm-sans-latin-ext-wght-italic.woff2?url";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
+import SiteNotice from "../components/SiteNotice.astro";
 import MetaPixel from "../components/MetaPixel.astro";
 import GoogleTag from "../components/GoogleTag.astro";
 import TikTokPixel from "../components/TikTokPixel.astro";
@@ -185,6 +186,7 @@ const trackerMarkup =
   </head>
   <body class="relative bg-white text-neutral-900 antialiased">
     <Header transparent={transparentHeader} pathname={Astro.url.pathname} locale={locale} />
+    <SiteNotice locale={locale} />
     <main
       class:list={[
         // `narrow` is for a single column of text or a form: keep it a readable width and centred on the screen,

@@ -1,0 +1,46 @@
+---
+import type { Locale } from "../i18n/locale";
+import { activeNotices } from "../lib/site-notices";
+
+type Props = { locale: Locale };
+const { locale } = Astro.props;
+const notices = activeNotices();
+const close = { en: "Close", es: "Cerrar" }[locale];
+---
+
+{
+  notices.length ? (
+    <div
+      data-site-notice
+      data-until={notices.map((n) => n.until).join(" ")}
+      role="status"
+      class="fixed inset-x-0 bottom-0 z-[60] border-t-4 border-brand bg-neutral-950 px-4 py-4 text-white shadow-2xl sm:px-6"
+    >
+      <div class="mx-auto flex max-w-4xl items-start gap-4">
+        <div class="min-w-0 flex-1 space-y-1 text-base font-semibold leading-snug sm:text-lg">
+          {notices.map((n) => <p>{n[locale]}</p>)}
+        </div>
+        <button
+          type="button"
+          data-site-notice-close
+          aria-label={close}
+          class="shrink-0 rounded-full px-3 py-1 text-2xl leading-none text-white/80 hover:text-white"
+        >
+          ×
+        </button>
+      </div>
+    </div>
+  ) : null
+}
+
+<script>
+  // A page left open past the notice's time hides it too, not only new page loads.
+  const bar = document.querySelector<HTMLElement>("[data-site-notice]");
+  if (bar) {
+    const ends = (bar.dataset.until || "").split(" ").map((s) => new Date(s).getTime());
+    const hide = () => bar.remove();
+    if (Math.max(...ends) <= Date.now()) hide();
+    else setTimeout(hide, Math.max(...ends) - Date.now());
+    bar.querySelector("[data-site-notice-close]")?.addEventListener("click", hide);
+  }
+</script>
