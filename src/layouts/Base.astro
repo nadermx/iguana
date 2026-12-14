@@ -185,8 +185,11 @@ const trackerMarkup =
     <GoogleTag />
   </head>
   <body class="relative bg-white text-neutral-900 antialiased">
-    <Header transparent={transparentHeader} pathname={Astro.url.pathname} locale={locale} />
     <SiteNotice locale={locale} />
+    {/* The notice sits above the page in flow; this wrapper is what the floating home header measures from,
+        so the header lands under the notice instead of on top of it. */}
+    <div class="relative">
+    <Header transparent={transparentHeader} pathname={Astro.url.pathname} locale={locale} />
     <main
       class:list={[
         // `narrow` is for a single column of text or a form: keep it a readable width and centred on the screen,
@@ -200,6 +203,7 @@ const trackerMarkup =
     {!transparentHeader ? <div class="h-px w-full bg-black/10" aria-hidden="true" /> : null}
 
     <Footer locale={locale} />
+    </div>
 
     {trackerMarkup ? <span aria-hidden="true" class="hidden" set:html={trackerMarkup} /> : null}
     <script>

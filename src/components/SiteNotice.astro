@@ -4,7 +4,10 @@ import { activeNotices } from "../lib/site-notices";
 
 type Props = { locale: Locale };
 const { locale } = Astro.props;
-const notices = activeNotices();
+// Home page only (owner, 2026-12-13): the top of the home page, in a colour nobody can miss.
+const path = Astro.url.pathname.replace(/\/+$/, "");
+const isHome = path === "" || path === "/en" || path === "/es";
+const notices = isHome ? activeNotices() : [];
 const close = { en: "Close", es: "Cerrar" }[locale];
 ---
 
@@ -14,17 +17,18 @@ const close = { en: "Close", es: "Cerrar" }[locale];
       data-site-notice
       data-until={notices.map((n) => n.until).join(" ")}
       role="status"
-      class="fixed inset-x-0 bottom-0 z-[60] border-t-4 border-brand bg-neutral-950 px-4 py-4 text-white shadow-2xl sm:px-6"
+      class="relative z-50 w-full bg-yellow-400 px-4 py-3 text-neutral-950 sm:px-6"
     >
-      <div class="mx-auto flex max-w-4xl items-start gap-4">
-        <div class="min-w-0 flex-1 space-y-1 text-base font-semibold leading-snug sm:text-lg">
+      <div class="mx-auto flex max-w-page items-center gap-3">
+        <span class="shrink-0 text-2xl leading-none" aria-hidden="true">⚠️</span>
+        <div class="min-w-0 flex-1 space-y-1 text-base font-bold leading-snug sm:text-lg">
           {notices.map((n) => <p>{n[locale]}</p>)}
         </div>
         <button
           type="button"
           data-site-notice-close
           aria-label={close}
-          class="shrink-0 rounded-full px-3 py-1 text-2xl leading-none text-white/80 hover:text-white"
+          class="shrink-0 rounded-full px-2 py-1 text-2xl leading-none text-neutral-950/70 hover:text-neutral-950"
         >
           ×
         </button>
