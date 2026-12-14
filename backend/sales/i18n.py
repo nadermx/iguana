@@ -9,6 +9,9 @@ sentence can reorder them.
 from urllib.parse import urlparse
 
 ES = {
+    # Sets of seats (TicketType.sold_in, a 2x1 offer)
+    '{0} tickets for {1}': '{0} boletos por {1}',
+    '{0} is sold in sets of {1}.': '{0} se vende en paquetes de {1}.',
     # Open mic stories (crm/open_mic_stories.py), worded as Andrew words his
     'Tonight': 'Hoy',
     'Open Mic Night': 'Noche de Open Mic',

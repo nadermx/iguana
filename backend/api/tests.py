@@ -5183,6 +5183,30 @@ class DemandNoteTests(ApiTestCase):
         self.assertIsNone(self.api('get', f'/api/public/v1/events/{self.event.id}').json()['event']['demandNote'])
 
 
+class SoldInSetsTests(ApiTestCase):
+    """A 2x1 offer (TicketType.sold_in = 2): seats move two at a time and an odd count is refused (owner, 2026-12-14)."""
+
+    def setUp(self):
+        self.ga.capacity, self.ga.sold_in, self.ga.price_cents = 10, 2, 10000
+        self.ga.save()
+
+    def quote(self, n):
+        return self.client.post(f'/api/checkout/{self.event.id}/quote', data=json.dumps({'items': {self.ga.id: n}}),
+                                content_type='application/json')
+
+    def test_pairs_price_and_an_odd_count_is_refused(self):
+        pair = self.quote(2)
+        self.assertEqual(pair.status_code, 200)
+        self.assertEqual(pair.json()['totalCents'], 20000, 'two seats at half price: 200 for the pair')
+        odd = self.quote(1)
+        self.assertEqual(odd.status_code, 400)
+        self.assertIn('sets of 2', odd.json()['error'])
+
+    def test_the_checkout_learns_the_set_size(self):
+        page = self.client.get(f'/embed/event/{self.event.id}').content.decode()
+        self.assertIn('"soldIn": 2', page)
+
+
 class HideCounterTests(ApiTestCase):
     """A night tagged hide-counter shows no seat count to visitors (owner, 2026-12-11), while ads and stats keep it."""
 

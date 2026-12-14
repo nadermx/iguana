@@ -217,6 +217,10 @@ class TicketType(models.Model):
         default=False,
         help_text='Offered as an upsell AFTER the details are filled in, not as a thing to choose first. '
                   'The open mic seat is free; drinks are the sale.')
+    # Sold in sets of this many seats, e.g. 2 for a 2x1 offer at half price each (owner, 2026-12-14, Charlie
+    # Albarrán): every seat is still its own ticket, so the door, the counts and the stats need nothing new.
+    sold_in = models.PositiveSmallIntegerField(default=1, db_default=1,
+                                               help_text='Sold only in sets of this many (2 for a 2x1 offer).')
     active = models.BooleanField(default=True)
     sort_order = models.IntegerField(default=0)
     # A presale: the price steps up at a set moment (e.g. 150 MXN until the show day, 300 on it). The cron

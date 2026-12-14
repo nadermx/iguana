@@ -302,8 +302,11 @@
     var samePrice = open.length > 1 && open.every(function (t) { return t.priceCents === open[0].priceCents; });
     var preselect = (seats.length === 1 || samePrice) && open.length ? open[0].id : null;
     ev.ticketTypes.forEach(function (t) {
+      // A type sold in sets (a 2x1 offer: sold_in 2) moves two at a time and never leaves an odd seat in the cart.
+      var step = t.soldIn || 1;
       var limit = Math.min(t.maxPerOrder || 20, t.remaining != null ? t.remaining : Infinity);
-      qty[t.id] = (t.id === preselect && !t.isAddon && limit >= 1) ? 1 : 0;
+      limit = limit - (limit % step);
+      qty[t.id] = (t.id === preselect && !t.isAddon && limit >= step) ? step : 0;
       var row = document.createElement("div"); row.className = "type";
       var top = document.createElement("div"); top.className = "type-top";
       var info = document.createElement("div");
@@ -311,7 +314,7 @@
       var meta = document.createElement("div"); meta.className = "type-meta muted";
       var price = t.yourPriceCents != null ? t.yourPriceCents : t.priceCents;
       // Free is a word, not "$0.00 MXN". A reservation that costs nothing must not display like a price of zero.
-      meta.textContent = t.soldOut ? T("Sold out") : (price ? money(price) : T("Free")) + (t.payAtDoor ? " · " + T("pay at the door") : "") +
+      meta.textContent = t.soldOut ? T("Sold out") : (price ? (step > 1 ? T("{0} tickets for {1}", step, money(price * step)) : money(price)) : T("Free")) + (t.payAtDoor ? " · " + T("pay at the door") : "") +
         (t.memberAccess === "MEMBERS_ONLY" ? " · " + T("members only") : "") +
         (!ev.hideCounter && t.remaining != null && t.remaining <= 20 ? " · " + T("{0} left", t.remaining) : "");
       info.appendChild(name); info.appendChild(meta);
@@ -329,12 +332,12 @@
       function sync() {
         out.textContent = qty[t.id];
         minus.disabled = qty[t.id] === 0 || !!order;
-        plus.disabled = t.soldOut || !!order || qty[t.id] >= limit;
+        plus.disabled = t.soldOut || !!order || qty[t.id] + step > limit;
         cap.hidden = !capByOrder || qty[t.id] < limit;
       }
       syncers.push(sync);
-      minus.onclick = function () { qty[t.id] = Math.max(0, qty[t.id] - 1); reportEngaged(); changed(); };
-      plus.onclick = function () { if (qty[t.id] < limit) qty[t.id] += 1; reportEngaged(); changed(); };
+      minus.onclick = function () { qty[t.id] = Math.max(0, qty[t.id] - step); reportEngaged(); changed(); };
+      plus.onclick = function () { if (qty[t.id] + step <= limit) qty[t.id] += step; reportEngaged(); changed(); };
       sync();
       (t.isAddon ? $("addon-types") : box).appendChild(row);
     });

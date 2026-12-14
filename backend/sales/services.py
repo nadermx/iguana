@@ -178,6 +178,9 @@ def price_cart(event, requested, contact, lang='en'):
         if qty == 0:
             continue
         limit = ticket_type.max_per_order or 20
+        step = ticket_type.sold_in or 1
+        if step > 1 and qty % step:
+            raise CheckoutError('{0} is sold in sets of {1}.', ticket_type.label(lang), step)
         if qty > limit:
             raise CheckoutError('You can book up to {0} {1} per order.', limit, ticket_type.label(lang))
         if ticket_type.member_access == 'MEMBERS_ONLY' and not membership:
