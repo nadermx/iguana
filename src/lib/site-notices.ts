@@ -8,7 +8,7 @@ export type SiteNotice = { until: string; en: string; es: string };
 
 export const SITE_NOTICES: SiteNotice[] = [
   {
-    until: "2026-12-13T22:00:00-05:00",
+    until: "2026-12-14T00:00:00-05:00",
     en: "Tonight's show, Brian Lara (Sunday 13 December), is postponed. We have emailed everyone with tickets, and their tickets stay valid.",
     es: "El show de esta noche, Brian Lara (domingo 13 de diciembre), se pospone. Ya escribimos a quienes compraron boletos, y sus boletos siguen válidos.",
   },
