@@ -282,6 +282,9 @@ and a new string should go through one of them rather than be written inline:
   booked) on the order page, the confirmation, the 16:00 reminder and the morning-after note
   (`sales.sharing.paid_show_offers`). Built at send time, never stored, so a show added late still reaches earlier
   bookers. Refs are `om-`/`show-` + `thanks`/`email`/`remind`/`after`; `/stats/` counts clicks and sales per ref.
+- 🔑 **The other way round: every PAID booking is told about the free open mic** (owner, 2026-12-13) on the order
+  page, the confirmation and the 16:00 reminder (`sales.sharing.open_mic_offer`: the next night with room, in the
+  show's language first). Refs `mic-thanks`/`mic-email`/`mic-remind`; `/stats/` counts clicks and open mic seats.
 - **The demand ladder** (`sales/demand.py` counts, `src/lib/demand.ts` and `checkout.html`'s `renderDemand` word it;
   both must agree): sold out, then only N left (a FIFTH of the room capped at ten, never a flat ten), then N reserved
   recently (2 or more), then over half gone, then N of M taken from a third, then nothing.
