@@ -5010,6 +5010,7 @@ class PaidShowToOpenMicTests(OpenMicToPaidShowTests):
     def test_the_paid_order_page_confirmation_and_reminder_name_the_open_mic(self):
         from sales.reminders import message_for
         from sales.services import send_order_confirmation
+        from sales.sharing import open_mic_lines
         order = Order.objects.create(event=self.show, event_name='Manu en Playa', customer_email='buyer@example.com',
                                      customer_name='Ada', locale='es', status=Order.COMPLETED,
                                      total_amount_cents=25000, currency='mxn')
@@ -5021,6 +5022,9 @@ class PaidShowToOpenMicTests(OpenMicToPaidShowTests):
         body = mail.outbox[-1].body
         self.assertIn('También tenemos un open mic gratis cada semana. El próximo en español es el', body)
         self.assertIn('ref=mic-email', body)
+        self.mic.doors_open = '20:00'
+        self.mic.save()
+        self.assertIn('puertas a las 8:00 p. m.\n', '\n'.join(open_mic_lines(order, 'email')))
         _, reminder = message_for(order)
         self.assertIn('ref=mic-remind', reminder)
 

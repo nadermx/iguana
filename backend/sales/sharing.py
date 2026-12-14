@@ -254,6 +254,8 @@ def open_mic_offer(order, touchpoint, lang=None):
         text = (tr(lang, 'We also run a free open mic every week. The next one in Spanish is {0}.', when)
                 if night == 'es' else
                 tr(lang, 'We also run a free open mic every week. The next one in English is {0}.', when))
+    if text.endswith('..'):  # the Spanish clock ends in "p. m." and the sentence brings its own full stop
+        text = text[:-1]
     url = f'{base_url()}{OPEN_MIC_PATH[lang]}?night={night}&date={local.date().isoformat()}&ref=mic-{touchpoint}'
     return {'text': text, 'url': url, 'event': mic}
 
