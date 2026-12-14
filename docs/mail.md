@@ -164,6 +164,14 @@ a setting read back correctly and was not in effect. Check `ps -o lstart= -p $(p
 a v6 session and a v4 `relay=` line share a PID and look like one delivery falling back. The sequence only
 reads correctly under `debug_peer_list = <domain>` with `debug_peer_level = 2` (set it, `postfix reload`,
 flush, then `postconf -X` both and reload again).
+🚨 **2026-12-13: every Gmail delivery had been going over IPv4 since 2026-11-11, and landing in spam.** A hand
+edit put `-o inet_protocols=ipv4` on the `smtp` and `relay` services in `master.cf` (backup
+`master.cf.bak-20261111-ipv4`, no reason recorded). A per-service `-o` beats `main.cf`, so `postconf -n` still
+showed `inet_protocols = all` and `smtp_address_preference = ipv6` while all 84 Gmail deliveries in the log left
+from the PBL-listed IPv4. Google's DMARC reports showed DKIM and SPF passing throughout: authentication was fine,
+the address was not. Removed live (`postconf -PX smtp/unix/inet_protocols relay/unix/inet_protocols`) and in
+`mail.yml` on every deploy; the next test went out over IPv6. Check with `postconf -P`, not only `postconf -n`.
+
 ⚠ **A Spamhaus lookup answering `127.255.255.254` is NOT a listing**, it is "query refused, you used a public
 resolver". The box resolves through one, so the PBL claim above cannot be checked from there.
 

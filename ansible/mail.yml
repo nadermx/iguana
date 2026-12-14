@@ -237,6 +237,15 @@
       changed_when: false
       notify: restart postfix
 
+    # 🚨 A hand edit on 2026-11-11 put `-o inet_protocols=ipv4` on the smtp and relay services in master.cf
+    # (backup `master.cf.bak-20261111-ipv4`, no reason recorded). A per-service override beats main.cf, so
+    # every Gmail delivery left from our PBL-listed IPv4 and landed in spam even with DKIM, SPF and DMARC
+    # passing (found 2026-12-13: 84 of 84 Gmail deliveries in the log over v4). Removed here on every deploy.
+    - name: No IPv4-only override on the outbound smtp services (Gmail must get IPv6)
+      command: postconf -PX smtp/unix/inet_protocols relay/unix/inet_protocols
+      changed_when: false
+      notify: restart postfix
+
     - name: Reject mail with an empty Message-Id (botnet spam Google refuses anyway)
       copy: {dest: /etc/postfix/header_checks, content: "/^Message-Id:\\s*<?\\s*>?\\s*$/ REJECT Missing Message-Id\n"}
       notify: restart postfix

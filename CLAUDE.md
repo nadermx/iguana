@@ -405,6 +405,8 @@ Detail and evidence: **`docs/mail.md`**. `iguana-mail` on the server reads the l
 - 🚨 **Only no-such-mailbox bounces unsubscribe** (5.1.x). A `5.7.1` is Gmail refusing our IPv4 (Spamhaus PBL).
 - 🚨 Postfix keeps `smtp_mx_session_limit = 1` and `smtp_balance_inet_protocols = no`; check the running master
   after a change, not just `postconf`.
+- 🚨 **No `-o inet_protocols=ipv4` on `smtp`/`relay` in master.cf** (`postconf -P`): it sent all Gmail mail over the
+  PBL IPv4 into spam from 2026-11-11 to 2026-12-13. `mail.yml` strips it every deploy.
 
 ### `/menu/` suggestions
 
