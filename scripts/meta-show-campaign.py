@@ -389,6 +389,41 @@ SHOWS['rah'] = {
     'flyer': {'date': 'December 20', 'price': '200 MXN (on the page only)'},
 }
 
+SHOWS['charlie'] = {
+    'slug': 'charlie-albarran-playa-del-carmen',
+    'name': 'Charlie Albarrán',
+    'link': f'{openmic.SITE}/es/eventos/charlie-albarran-playa-del-carmen/',
+    # Saturday 19 December, doors 8, show 9. Stops an hour before doors.
+    'ends': dt.datetime(2026, 12, 19, 19, 0, tzinfo=CANCUN),
+    # 2,000 MXN, the owner's figure (2026-12-14), built Monday 14 Dec (about 5.2 days). Tickets are a 2x1 offer
+    # (TicketType.sold_in 2, two for 200 MXN) from the same day.
+    'lifetime_budget': 200000,            # centavos: 2,000.00 MXN
+    # A Spanish stand-up: Güero's targeting (Playa 40km, Manu's interests, 25 to 64, Facebook and Instagram).
+    'geo': SHOWS['guero']['geo'],
+    'interests': SHOWS['guero']['interests'],
+    'age': SHOWS['guero']['age'],
+    'placements': SHOWS['guero']['placements'],
+    # The owner's two cuts: "soy mexicano" (40s, filmed at Los Reyes del Stand Up; only "STAND UP COMEDY EN PLAYA!"
+    # on screen, no name, date or club, so the copy carries them) and "perros" (33s, in our room: "CHARLIE
+    # ALBARRAN", "SABADO 19 DICIEMBRE", "EN IGUANA COMEDY", "CLICK AQUI PARA RESERVAR"). Plus the page's flyer.
+    'videos': ['charlie-perros-9x16.mp4', 'charlie-mexicano-9x16.mp4'],
+    'image': 'charlie-flyer-4x5.jpg',
+    'story_image': 'charlie-flyer-9x16-safe.jpg',
+    'copy': {
+        # No price (owner, 2026-12-11); the 2x1 offer is named, the page carries the amount.
+        'message': ('¡Charlie Albarrán regresa a Playa! Sábado 19 de diciembre en Iguana Comedy: boletos al 2x1, '
+                    'cómpralos aquí en un minuto.\n\n'
+                    'El hijo pródigo de Playa del Karma vuelve al lugar donde debutó en la comedia, con su show '
+                    'completo y todo lo nuevo de su vida en la capital. Una sola noche, en el centro de Playa del '
+                    'Carmen. Puertas 8:00 pm, show 9:00 pm.'),
+        'title': 'Charlie Albarrán · boletos al 2x1',
+        'description': 'Sábado 19 dic · 9:00 pm · Iguana Comedy',
+    },
+    # Checked by eye 2026-12-14: flyer "SABADO 19 DE DICIEMBRE", "9.00 PM", the club and address,
+    # "BOLETOS: WWW.IGUANACOMEDY.COM", no phone, no price; the perros clip the same date and club.
+    'flyer': {'date': '19 de diciembre', 'price': '2x1, 200 MXN for two (on the page only)'},
+}
+
 def _chosen_show(argv):
     """`--show <key>` from the command line, taken before argparse because the names below depend on it."""
     if '--show' in argv and argv.index('--show') + 1 < len(argv):
