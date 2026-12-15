@@ -4392,6 +4392,20 @@ class OpenMicAdsAutopilotTests(ApiTestCase):
         self.assertEqual(event.slug, 'mic-ads-next')
         self.assertTrue(decide('es', self.at(0, 5, days=5))[0])
 
+    def test_a_night_tagged_no_ads_runs_none_and_the_next_one_does(self):
+        from crm.open_mic_ads import decide
+
+        night = decide('es', self.at(9, days=-2))[2]
+        night.tags = ['open-mic', 'no-ads']
+        night.save()
+        run, reason, _ = decide('es', self.at(9, days=-2))
+        self.assertFalse(run)
+        self.assertIn('no-ads', reason)
+        Event.objects.create(name='Open Mic', slug='mic-ads-after', status=Event.ACTIVE, venue=self.venue,
+                             language='es', tags=['open-mic'], show_time='21:00',
+                             date=datetime.combine(self.day + timedelta(days=7), time.min, tzinfo=CANCUN_TZ))
+        self.assertTrue(decide('es', self.at(0, 5, days=5))[0], 'next week runs by itself')
+
     def test_a_full_room_stops_it_and_so_does_a_sold_out_mark(self):
         from crm.open_mic_ads import decide
 

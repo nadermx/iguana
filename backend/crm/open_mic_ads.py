@@ -58,6 +58,10 @@ RUN_DAYS = 3
 # the live one and the checkout one is paused, so neither runs against the other.
 CHECKOUT_SUFFIX, PURCHASE_SUFFIX = ' · checkout', ' · purchase'
 SWITCH_TO_PURCHASE = date(2026, 12, 3)
+# A night tagged this runs no ads, and the series comes back by itself for the next night (owner, 2026-12-15:
+# "pause the open mic Spanish ads for this week"). The campaign pauses like a sold-out night; nothing to undo.
+NO_ADS_TAG = 'no-ads'
+
 # Ads the owner retired by hand: rename the ad to end in this and the autopilot leaves it paused.
 RETIRED_SUFFIX = ' · retired'
 FALLBACK_SHOW_TIME = time(21, 0)
@@ -101,6 +105,8 @@ def decide(lang, now=None):
         return False, 'no upcoming night to sell', None
     if event.status == Event.SOLD_OUT:
         return False, 'next night is marked sold out', event
+    if NO_ADS_TAG in (event.tags or []):
+        return False, 'the owner switched this night\'s ads off (no-ads tag)', event
     room = demand(event)
     if room is not None and room['left'] <= 0:
         return False, f'next night is full ({room["taken"]} of {room["capacity"]})', event
