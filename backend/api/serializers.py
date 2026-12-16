@@ -99,6 +99,14 @@ def remaining(ticket_type):
     return max(0, ticket_type.capacity - sold_quantity(ticket_type) - (ticket_type.sold_elsewhere or 0))
 
 
+def _price_set(types):
+    seats = [t for t in types if not t.is_addon]
+    cheapest = min(seats, key=lambda t: t.price_cents, default=None)
+    if cheapest is None or (cheapest.sold_in or 1) < 2 or not cheapest.price_cents:
+        return None
+    return {'count': cheapest.sold_in, 'priceCents': cheapest.price_cents * cheapest.sold_in}
+
+
 def listing_status(event, ticket_types=None):
     if event.status == Event.CANCELLED:
         return 'cancelled'
@@ -254,6 +262,8 @@ def event_json(event, plan=None, lang='en', demand=None):
         'ticketTypeCount': len(types),
         'ageRestriction': event.age_restriction or None,
         'priceFrom': min((t.price_cents for t in types), default=None),
+        # A ticket sold in sets (a 2x1 offer, TicketType.sold_in): the cards say "2x1 · $200", not "From $100".
+        'priceSet': _price_set(types),
         'priceCurrency': event.currency.upper() if types else None,
         'tags': event.tags or [],
         'reviews': event.reviews or [],

@@ -217,6 +217,17 @@ export function eventLanguageLabel(
 }
 
 /** Formatted money from ticketing minor units (`priceFrom`) when present on the event payload. */
+/** "2x1 · MX$200" for a ticket sold in sets (the API's `priceSet`, ours, not in the SDK's types), else null. */
+export function formatPriceSet(
+  event: Pick<KintanaPublicEvent, "priceCurrency">,
+  locale: Locale = "en"
+): { count: number; price: string } | null {
+  const set = (event as { priceSet?: { count: number; priceCents: number } | null }).priceSet;
+  if (!set || set.count < 2) return null;
+  const price = formatMinorUnitsPrice({ priceFrom: set.priceCents, priceCurrency: event.priceCurrency }, locale);
+  return price ? { count: set.count, price } : null;
+}
+
 export function formatMinorUnitsPrice(
   event: Pick<KintanaPublicEvent, "priceFrom" | "priceCurrency">,
   locale: Locale = "en"

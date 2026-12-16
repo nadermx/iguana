@@ -1,6 +1,6 @@
 ---
 import type { KintanaPublicEvent } from "@kintana/sdk";
-import { eventCitySlug, eventSupportsOnSiteCheckout, eventLanguageLabel, formatEventScheduleLine, formatMinorUnitsPrice } from "../lib/events";
+import { eventCitySlug, eventSupportsOnSiteCheckout, eventLanguageLabel, formatEventScheduleLine, formatMinorUnitsPrice, formatPriceSet } from "../lib/events";
 import { demandLine } from "../lib/demand";
 import DemandLines from "./DemandLines.astro";
 import { isFreeToReserve, isOpenMic, walkInNote } from "../lib/open-mics";
@@ -34,8 +34,13 @@ const posterDesktopSrc = cardSrc || evt.imageUrl?.trim() || evt.imageUrlMobile?.
 
 const priceFormatted = formatMinorUnitsPrice(evt, locale);
 // "From $0 USD" is a worse advert for a free night than the word itself, and it reads like a broken price.
+const priceSet = formatPriceSet(evt, locale);
 const priceLabel = isFreeToReserve(evt)
   ? t(locale, "ui.free")
+  : priceSet
+    ? priceSet.count === 2
+      ? t(locale, "events.price2x1", { price: priceSet.price })
+      : t(locale, "events.priceSet", { count: String(priceSet.count), price: priceSet.price })
   : priceFormatted
     ? t(locale, "events.priceStarting").replace("{price}", priceFormatted)
     : null;

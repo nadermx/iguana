@@ -4,7 +4,7 @@ import type { KintanaPublicEvent } from "@kintana/sdk";
 import type { Locale } from "../../i18n/locale";
 import { localizePath } from "../../i18n/routes";
 import { t } from "../../i18n/ui";
-import { eventCalendarDate, eventLanguageLabel, formatEventTime, formatMinorUnitsPrice, pastSeatsLine, pastSummary } from "../../lib/events";
+import { eventCalendarDate, eventLanguageLabel, formatEventTime, formatMinorUnitsPrice, formatPriceSet, pastSeatsLine, pastSummary } from "../../lib/events";
 import { isFreeToReserve, isOpenMic } from "../../lib/open-mics";
 
 interface Props {
@@ -22,7 +22,16 @@ const weekday = date ? new Intl.DateTimeFormat(locale === "es" ? "es-MX" : "en-U
 const day = date ? String(date.getDate()) : "";
 
 // The same reason as EventRow: a free night reads as broken when it is priced at zero.
-const price = past ? null : isFreeToReserve(evt) ? t(locale, "ui.free") : formatMinorUnitsPrice(evt, locale);
+const priceSet = past ? null : formatPriceSet(evt, locale);
+const price = past
+  ? null
+  : isFreeToReserve(evt)
+    ? t(locale, "ui.free")
+    : priceSet
+      ? priceSet.count === 2
+        ? t(locale, "events.price2x1", { price: priceSet.price })
+        : t(locale, "events.priceSet", { count: String(priceSet.count), price: priceSet.price })
+      : formatMinorUnitsPrice(evt, locale);
 const showTime = formatEventTime(evt.showTime, locale);
 const meta = [eventLanguageLabel(evt, locale), evt.venue?.name || evt.city, showTime].filter(Boolean).join(" · ");
 // On a past row the price column says what happened instead: sold out, or how many came.

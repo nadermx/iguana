@@ -5203,6 +5203,8 @@ class SoldInSetsTests(ApiTestCase):
     def setUp(self):
         self.ga.capacity, self.ga.sold_in, self.ga.price_cents = 10, 2, 10000
         self.ga.save()
+        self.vip.active = False
+        self.vip.save()
 
     def quote(self, n):
         return self.client.post(f'/api/checkout/{self.event.id}/quote', data=json.dumps({'items': {self.ga.id: n}}),
@@ -5215,6 +5217,13 @@ class SoldInSetsTests(ApiTestCase):
         odd = self.quote(1)
         self.assertEqual(odd.status_code, 400)
         self.assertIn('sets of 2', odd.json()['error'])
+
+    def test_listings_carry_the_set_price(self):
+        evt = self.api('get', f'/api/public/v1/events/{self.event.id}').json()['event']
+        self.assertEqual(evt['priceSet'], {'count': 2, 'priceCents': 20000})
+        self.ga.sold_in = 1
+        self.ga.save()
+        self.assertIsNone(self.api('get', f'/api/public/v1/events/{self.event.id}').json()['event']['priceSet'])
 
     def test_the_checkout_learns_the_set_size(self):
         page = self.client.get(f'/embed/event/{self.event.id}').content.decode()
