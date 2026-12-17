@@ -373,10 +373,10 @@ SHOWS['rah'] = {
     'placements': SHOWS['zach']['placements'],
     # The owner's three cuts (gringo 16s, covid 22s, tacos 36s), each "STAND UP COMEDY IN PLAYA!", "INTERNATIONAL
     # COMEDIAN: RAH NIMMY", "SUNDAY DECEMBER 20", the club and address, "GET YOUR TICKETS HERE". Clips only.
-    'videos': ['rah-gringo-9x16.mp4', 'rah-covid-9x16.mp4', 'rah-tacos-9x16.mp4'],
-    # 2026-12-17: the clips say SUNDAY DECEMBER 20, so they stay paused; the show became an "International
-    # Showcase: Best of Playa!" with Rah as special guest (owner), sold on the owner's showcase flyer.
-    'paused_videos': ['rah-gringo-9x16.mp4', 'rah-covid-9x16.mp4', 'rah-tacos-9x16.mp4'],
+    # 2026-12-17: the show became an "International Showcase: Best of Playa!" with Rah as special guest (owner),
+    # sold on the owner's showcase flyer. The clips said SUNDAY DECEMBER 20; the "-sat" cuts cover it with
+    # "SATURDAY DECEMBER 19" (Lilita One on a dark band, timed to the frame; gringo's end card "20" became "19").
+    'videos': ['rah-gringo-sat-9x16.mp4', 'rah-covid-sat-9x16.mp4', 'rah-tacos-sat-9x16.mp4'],
     'image': 'rah-showcase-flyer-4x5.jpg',
     'story_image': 'rah-showcase-flyer-9x16-safe.jpg',
     'copy': {
