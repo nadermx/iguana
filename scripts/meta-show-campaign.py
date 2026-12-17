@@ -374,21 +374,23 @@ SHOWS['rah'] = {
     # The owner's three cuts (gringo 16s, covid 22s, tacos 36s), each "STAND UP COMEDY IN PLAYA!", "INTERNATIONAL
     # COMEDIAN: RAH NIMMY", "SUNDAY DECEMBER 20", the club and address, "GET YOUR TICKETS HERE". Clips only.
     'videos': ['rah-gringo-9x16.mp4', 'rah-covid-9x16.mp4', 'rah-tacos-9x16.mp4'],
-    'image': None,
-    'story_image': None,
+    # 2026-12-17: the clips say SUNDAY DECEMBER 20, so they stay paused; the show became an "International
+    # Showcase: Best of Playa!" with Rah as special guest (owner), sold on the owner's showcase flyer.
+    'paused_videos': ['rah-gringo-9x16.mp4', 'rah-covid-9x16.mp4', 'rah-tacos-9x16.mp4'],
+    'image': 'rah-showcase-flyer-4x5.jpg',
+    'story_image': 'rah-showcase-flyer-9x16-safe.jpg',
     'copy': {
-        # No price anywhere in the copy (owner, 2026-12-11): the page carries it.
-        'message': ('International comedian Rah Nimmy brings his stand-up to Playa del Carmen on Saturday December '
-                    '19! An Indian-American comic who has performed across the US, Europe, Latin America, Africa '
-                    'and Asia, with a debut special, The Talking Stage, recorded in Mexico City.\n\n'
-                    'The last big comedy night before Christmas at Iguana Comedy, the comedy club in downtown Playa. '
-                    'Doors 7:00 pm, show 8:00 pm. Limited seats, get your tickets here in a minute.'),
-        'title': 'Rah Nimmy · live in Playa',
+        # No price anywhere in the copy (owner, 2026-12-11): the page carries it. The 2x1 is named.
+        'message': ('International Comedy Showcase: the best of Playa, in English, this Saturday December 19 at '
+                    'Iguana Comedy! Comics from South Africa, San Diego, Mexico and Cancún, closing with special '
+                    'guest Rah Nimmy (USA / India), whose debut special The Talking Stage was recorded in Mexico '
+                    'City.\n\nTickets 2x1, get yours here in a minute. Doors 7:00 pm, show 8:00 pm, downtown Playa.'),
+        'title': 'Comedy Showcase · tickets 2x1',
         'description': 'Sat Dec 19 · 8:00 pm · Iguana Comedy',
     },
     # Checked by eye 2026-12-14 in all three clips: "SUNDAY DECEMBER 20", "IGUANA COMEDY CLUB", the address,
     # "GET YOUR TICKETS HERE", no phone, no price on screen or in the copy.
-    'flyer': {'date': 'December 19', 'price': '200 MXN (on the page only)'},
+    'flyer': {'date': 'December 19', 'price': '2x1, 200 MXN for two (on the page only; none on the flyer)'},
 }
 
 SHOWS['charlie'] = {
