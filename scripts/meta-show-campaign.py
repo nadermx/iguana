@@ -355,8 +355,10 @@ SHOWS['rah'] = {
     'slug': 'rah-nimmy-the-talking-stage-playa-del-carmen',
     'name': 'Rah Nimmy',
     'link': f'{openmic.SITE}/en/events/rah-nimmy-the-talking-stage-playa-del-carmen/',
-    # Sunday 20 December, doors 7, show 8. Stops an hour before doors.
-    'ends': dt.datetime(2026, 12, 20, 18, 0, tzinfo=CANCUN),
+    # Saturday 19 December, doors 7, show 8 (moved from Sunday 20 on 2026-12-17, owner, into Charlie Albarrán's
+    # postponed night). Stops an hour before doors. The three clips say SUNDAY DECEMBER 20, so they were paused
+    # the same day; the owner is re-cutting them for the new date.
+    'ends': dt.datetime(2026, 12, 19, 18, 0, tzinfo=CANCUN),
     # "Based on the Zach McGovern one" (owner, 2026-12-14), aiming optimistically at 60 of 80 seats, the last paid
     # show before Christmas. English shows have cost 82 (Cornfields) to 174 (Zach) MXN of ads per seat sold, so
     # about 100 a seat: 60 x 100 = 6,000 MXN for the run (built Monday 14 Dec, about 6.3 days).
@@ -376,17 +378,17 @@ SHOWS['rah'] = {
     'story_image': None,
     'copy': {
         # No price anywhere in the copy (owner, 2026-12-11): the page carries it.
-        'message': ('International comedian Rah Nimmy brings his stand-up to Playa del Carmen on Sunday December '
-                    '20! An Indian-American comic who has performed across the US, Europe, Latin America, Africa '
+        'message': ('International comedian Rah Nimmy brings his stand-up to Playa del Carmen on Saturday December '
+                    '19! An Indian-American comic who has performed across the US, Europe, Latin America, Africa '
                     'and Asia, with a debut special, The Talking Stage, recorded in Mexico City.\n\n'
                     'The last big comedy night before Christmas at Iguana Comedy, the comedy club in downtown Playa. '
                     'Doors 7:00 pm, show 8:00 pm. Limited seats, get your tickets here in a minute.'),
         'title': 'Rah Nimmy · live in Playa',
-        'description': 'Sun Dec 20 · 8:00 pm · Iguana Comedy',
+        'description': 'Sat Dec 19 · 8:00 pm · Iguana Comedy',
     },
     # Checked by eye 2026-12-14 in all three clips: "SUNDAY DECEMBER 20", "IGUANA COMEDY CLUB", the address,
     # "GET YOUR TICKETS HERE", no phone, no price on screen or in the copy.
-    'flyer': {'date': 'December 20', 'price': '200 MXN (on the page only)'},
+    'flyer': {'date': 'December 19', 'price': '200 MXN (on the page only)'},
 }
 
 SHOWS['charlie'] = {
