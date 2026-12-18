@@ -376,7 +376,9 @@ SHOWS['rah'] = {
     # 2026-12-17: the show became an "International Showcase: Best of Playa!" with Rah as special guest (owner),
     # sold on the owner's showcase flyer. The clips said SUNDAY DECEMBER 20; the "-sat" cuts cover it with
     # "SATURDAY DECEMBER 19" (Lilita One on a dark band, timed to the frame; gringo's end card "20" became "19").
-    'videos': ['rah-gringo-sat-9x16.mp4', 'rah-covid-sat-9x16.mp4', 'rah-tacos-sat-9x16.mp4'],
+    # 2026-12-17 evening: the owner's trailer (re-dated, the showcase flyer as its last 4s) replaced gringo, the
+    # weakest (1.82% CTR, 16 page views against tacos' 545), in the video 1 slot.
+    'videos': ['rah-trailer-sat-9x16.mp4', 'rah-covid-sat-9x16.mp4', 'rah-tacos-sat-9x16.mp4'],
     'image': 'rah-showcase-flyer-4x5.jpg',
     'story_image': 'rah-showcase-flyer-9x16-safe.jpg',
     'copy': {
