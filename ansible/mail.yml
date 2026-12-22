@@ -42,8 +42,18 @@
     # ARC for the forwards. SRS alone fixed SPF, but Gmail still filed the forwards as spam: a message From
     # stripe.com arriving from our IP is the shape of spoofing unless the forwarder vouches for what it saw.
     # ARC is that voucher, and Google asks forwarders for it. OpenARC is not packaged for Ubuntu 24.04, so
-    # rspamd's arc module seals with the existing DKIM key of the RECIPIENT zone (selector mail). rspamd is
-    # here for the seal only: every spam action is off, so it never rejects, greylists or rewrites anything.
+    # rspamd's arc module seals with the existing DKIM key of the RECIPIENT zone (selector mail).
+    #
+    # It was here for the seal only, every action off, until 2026-12-22. By then each piece of spam to hello@
+    # was accepted, forwarded to the Gmail inboxes, refused there ("very low reputation of the sending
+    # domain"), and answered with a non-delivery notice to the spammer that was refused as well: three hard
+    # bounces from our IP per spam, which is what Gmail weighs against the mail we do write. So rspamd now
+    # REJECTS at SMTP time, before we own the message, from a score of 10. Measured over the 30 messages
+    # strangers sent in the five days before: real mail scored 4.84 at most (PayPal, Google, Shopify, a
+    # Gmail user), the two phishing mails 13.49 and 14.44. A rejected sender is told so by their own server.
+    # Nothing is greylisted, tagged or rewritten, and mail from this box itself is never judged (it has
+    # scored under 1; a newsletter must not be refused by our own filter). An executable in an attachment
+    # or inside an archive is refused outright (the third bad mail that week: a .js in a .rar, score 1.10).
     - name: rspamd package
       apt: {pkg: rspamd, state: present, install_recommends: false}
       environment: {DEBIAN_FRONTEND: noninteractive}
@@ -62,7 +72,7 @@
       loop: "{{ mail_zones }}"
       notify: restart rspamd
 
-    - name: rspamd config (ARC seal only)
+    - name: rspamd config (ARC seal, and reject what is plainly spam)
       copy:
         dest: "/etc/rspamd/local.d/{{ item.name }}"
         content: "{{ item.content }}"
@@ -81,10 +91,22 @@
           content: "enabled = false;\n"
         - name: actions.conf
           content: |
-            reject = null;
+            reject = 10;
             add_header = null;
             rewrite_subject = null;
             greylist = null;
+        - name: settings.conf
+          content: |
+            our_own_mail {
+              priority = high;
+              ip = ["127.0.0.1", "::1"];
+              apply { actions { reject = 1000; } }
+            }
+        - name: mime_types_group.conf
+          content: |
+            symbols {
+              "MIME_BAD_EXTENSION" { weight = 20.0; }
+            }
         - name: milter_headers.conf
           content: "use = [];\n"
         - name: worker-proxy.inc
@@ -127,7 +149,9 @@
         group: opendkim
       loop:
         - {name: KeyTable, content: "{% for z in mail_zones %}mail._domainkey.{{ z }} {{ z }}:mail:/etc/opendkim/keys/{{ z }}/mail.private\n{% endfor %}"}
-        - {name: SigningTable, content: "{% for z in mail_zones %}*@{{ z }} mail._domainkey.{{ z }}\n{% endfor %}"}
+        # The last line signs Postfix's own notices (From: MAILER-DAEMON@<mail host>) with the key of the zone
+        # the mail host lives in. Unsigned, they fail that zone's DMARC (p=reject) and every one is refused.
+        - {name: SigningTable, content: "{% for z in mail_zones %}*@{{ z }} mail._domainkey.{{ z }}\n{% endfor %}{% for z in mail_zones if mail_domain.endswith('.' + z) %}*@{{ mail_domain }} mail._domainkey.{{ z }}\n{% endfor %}"}
         - {name: TrustedHosts, content: "127.0.0.1\nlocalhost\n::1\n"}
       notify: restart opendkim
 
@@ -228,6 +252,8 @@
         # OpenDKIM first (verifies, signs our own mail), then rspamd adds the ARC seal.
         - "smtpd_milters = inet:127.0.0.1:8891, inet:127.0.0.1:11332"
         - "non_smtpd_milters = inet:127.0.0.1:8891"
+        # Notices Postfix writes itself skip the milters unless asked, so they went out without DKIM.
+        - "internal_mail_filter_classes = bounce"
         - "smtp_tls_security_level = may"
         - "smtp_tls_loglevel = 1"
         - "smtpd_tls_security_level = may"

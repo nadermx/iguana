@@ -15,8 +15,8 @@ from crm.models import Contact
 from sales.i18n import locale_from_request, normalize, tr
 from sales.models import CreditTransfer, LoginToken, Membership, MembershipPlan, Order, RedeemCode
 from sales.demand import counter_hidden, demand, public as public_demand
-from sales.services import (clean_email, current_membership, member_unit_price, stripe_client, stripe_enabled,
-                            upsert_contact, wallets_available)
+from sales.services import (clean_email, current_membership, email_domain_dead, member_unit_price, stripe_client,
+                            stripe_enabled, upsert_contact, wallets_available)
 
 from .auth import api_view, error, fan_contact, fan_required, issue_fan_token
 from .public_views import _by_id_or_slug, public_events
@@ -43,7 +43,7 @@ def config(request):
 def auth_request(request):
     email = clean_email(request.json.get('email'))
     redirect_url = str(request.json.get('redirectUrl', '')).strip()
-    if not email:
+    if not email or email_domain_dead(email):
         return error('Enter a valid email address')
     if not _allowed_redirect(redirect_url):
         return error('redirectUrl is not an allowed site URL')

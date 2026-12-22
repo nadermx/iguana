@@ -131,6 +131,7 @@ ES = {
     'A valid email is required': 'Se requiere un correo electrónico válido.',
     'Please write a message': 'Escribe un mensaje, por favor.',
     'Check your email: did you mean {0}?': 'Revisa tu correo: ¿quisiste decir {0}?',
+    'Check your email: {0} cannot receive mail.': 'Revisa tu correo: {0} no puede recibir mensajes.',
     'Plans changed? Please cancel. On the day of the show we email you a link to give your seat back, so somebody else can come in.':
         '¿Cambiaron tus planes? Por favor cancela. El día del show te mandamos un correo con un enlace para liberar tu lugar, así alguien más puede entrar.',
     'Billing is not available for this account': 'La facturación no está disponible para esta cuenta.',

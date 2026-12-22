@@ -30,6 +30,32 @@ per provider and emails john@ at most every 12 hours per problem: Gmail 4.7.28 r
 policy refusals, Microsoft S3150, a hard bounce rate over 5%, a queue over 50. `iguana-mail-health --print`
 shows the report; every run writes `/var/lib/iguana/mail-health.json`.
 
+### The bounce alerts of December 2026 were mostly not our mail (2026-12-22)
+
+The bounce-rate alert fired daily from 15 Dec. Traced per queue ID, three things were mixed into one number:
+
+1. **Spam to hello@, counted three times.** We accepted it, forwarded it to the two Gmail inboxes, Gmail refused
+   both copies (`550 5.7.1 ... very low reputation of the sending domain`, meaning the spammer's), and Postfix
+   then sent the spammer a non-delivery notice. The notice was unsigned (notices skip the milters by default),
+   failed our own `p=reject` DMARC and was refused too. Fixes, all in `mail.yml`: rspamd now **rejects at SMTP
+   from a score of 10** (real mail in the five days measured: 4.84 at most; the phishing: 13.49 and 14.44) and
+   refuses executables in attachments or archives, so the junk is never ours to forward; mail from the box itself
+   is exempt. Notices are DKIM signed (`internal_mail_filter_classes = bounce` plus a SigningTable line for the
+   mail host). To see what rspamd refused: `grep 'reject' /var/log/rspamd/rspamd.log`; a real sender wrongly
+   refused gets the 5xx from their own server, and raising `reject` in `actions.conf` is the knob.
+2. **The monitor did not know whose mail it was counting.** It now follows each queue ID to where it came from
+   (this box, a stranger, or Postfix's own notice) and alerts only on mail we wrote. Forwards and notices are
+   reported on their own lines. The bounce alert also needs at least 3 bounces. Tests:
+   `scripts/tests/test_mail_health.py`.
+3. **Real bounces of ours, from addresses DNS already knew were dead**: a booking to `gmail.como.com`, one to a
+   domain that no longer exists, and seven sign-in mails to `example.com` (which publishes a null MX). Checkout
+   and sign-in now ask DNS first (`sales.services.email_domain_dead`, dnspython): no such domain, a null MX, or
+   no MX and no address is refused with "Check your email: X cannot receive mail." A timeout or any unclear
+   answer lets the booking through. Off under `DEBUG` and in tests (`settings.CHECK_EMAIL_DNS`).
+
+What is left is the honest kind: a mistyped mailbox at a real provider (Gmail `5.1.1`), which `process_bounces`
+unsubscribes.
+
 ## Forwards and SRS (2026-10-28)
 
 Forwarded copies to the Gmail inboxes in `mail_forwards` were landing in spam. Each forward kept its original

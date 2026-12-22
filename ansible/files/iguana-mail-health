@@ -6,6 +6,14 @@ delivery lines and, for each provider (Gmail, Microsoft via the relay, Yahoo, ev
 delivered, deferred and bounced. Never an address: domains and counts only, so the journal and the alert carry
 no customer data.
 
+Only mail WE wrote counts toward an alert. Two other kinds leave this box and are reported on their own lines:
+  - forwards: a stranger's message to hello@ and the other human aliases, passed on to the inboxes in
+    mail_forwards. When Gmail refuses one, that is Gmail judging the stranger, usually rightly.
+  - notices: Postfix's own non-delivery notices (envelope sender <>), sent to whoever wrote a message we could
+    not pass on.
+Until 2026-12-22 all three were one number, so each piece of spam to hello@ counted as up to three bounces of
+ours (two refused forwards and a refused notice) and the bounce alert fired daily on a list that was healthy.
+
 It alerts (one email to ALERT_TO, at most once per 12 hours per problem) on the signs that we are losing the
 inbox, measured on this box:
   - Gmail `4.7.28` "unusual rate of unsolicited mail": Gmail rate limiting us (first seen 2026-12-07, caused by
@@ -13,7 +21,8 @@ inbox, measured on this box:
   - Gmail `5.7.1` / `5.7.26` / `5.7.27` refusals: policy or authentication (SPF, DKIM, DMARC, the Spamhaus PBL on
     our IPv4).
   - Microsoft `S3150` or any `5.7.x` from Outlook: their block list.
-  - A hard bounce rate over 5% (with 20 or more attempts), the number Gmail and Yahoo weigh most.
+  - A hard bounce rate over 5% of our own mail (20 or more attempts and at least 3 bounces), the number Gmail
+    and Yahoo weigh most.
   - More than 50 messages waiting in the queue.
 
 Every run writes /var/lib/iguana/mail-health.json (what /stats/ or a person can read) and one summary line to
@@ -38,6 +47,11 @@ WINDOW_HOURS = 24
 
 LINE = re.compile(r'^(\S+) \S+ postfix/(?:smtp|error|lmtp)\[\d+\]: (\w+): to=<[^>]*@([^>]+)>.*?'
                   r'relay=([^,]+),.*?dsn=([\d.]+), status=(\w+)(?: \((.*)\))?')
+# Where a queued message came from: a network client (ours when it is this box, a stranger's otherwise), or
+# Postfix itself writing a notice (envelope sender <>).
+CLIENT = re.compile(r'^\S+ \S+ postfix/smtpd\[\d+\]: (\w+): client=\S*\[([^\]]+)\]')
+NOTICE = re.compile(r'^\S+ \S+ postfix/qmgr\[\d+\]: (\w+): from=<>,')
+LOCAL_CLIENTS = ('127.0.0.1', '::1')
 
 
 def provider(domain, relay):
@@ -67,9 +81,18 @@ def collect(now):
     stats = defaultdict(Counter)
     codes = defaultdict(Counter)
     flags = Counter()
+    other = {'forward': Counter(), 'notice': Counter()}
+    origin = {}
     for line in read_lines():
         match = LINE.match(line)
         if not match:
+            seen = CLIENT.match(line)
+            if seen:
+                origin[seen.group(1)] = 'own' if seen.group(2) in LOCAL_CLIENTS else 'forward'
+            else:
+                seen = NOTICE.match(line)
+                if seen:
+                    origin[seen.group(1)] = 'notice'
             continue
         stamp, _qid, domain, relay, dsn, status, reason = match.groups()
         if relay.startswith(('local', 'private/', '127.0.0.1', '[127.0.0.1]')):
@@ -81,6 +104,11 @@ def collect(now):
         if when.tzinfo is None:
             when = when.replace(tzinfo=dt.timezone.utc)
         if when < since:
+            continue
+        # A message whose arrival is not in these two logs is taken as ours, the kind that can raise an alert.
+        kind = origin.get(_qid, 'own')
+        if kind != 'own':
+            other[kind][status] += 1
             continue
         who = provider(domain, relay)
         stats[who][status] += 1
@@ -94,7 +122,7 @@ def collect(now):
             flags['gmail_refused_policy'] += 1
         if who == 'microsoft' and ('S3150' in reason or dsn.startswith('5.7')) and fresh:
             flags['microsoft_blocked'] += 1
-    return stats, codes, flags
+    return stats, codes, flags, other
 
 
 def queue_size():
@@ -118,16 +146,16 @@ def problems(stats, flags, queued):
                                       '(S3150 or 5.7.x). Outlook mail is meant to leave through the relay.')
     sent = sum(c['sent'] for c in stats.values())
     bounced = sum(c['bounced'] for c in stats.values())
-    if sent + bounced >= 20 and bounced / (sent + bounced) > 0.05:
-        found['bounce_rate'] = (f'Hard bounce rate {bounced / (sent + bounced):.0%} over the last {WINDOW_HOURS} '
-                                f'hours ({bounced} of {sent + bounced}).')
+    if sent + bounced >= 20 and bounced >= 3 and bounced / (sent + bounced) > 0.05:
+        found['bounce_rate'] = (f'Hard bounce rate {bounced / (sent + bounced):.0%} of our own mail over the last '
+                                f'{WINDOW_HOURS} hours ({bounced} of {sent + bounced}).')
     if queued is not None and queued > 50:
         found['queue'] = f'{queued} messages are waiting in the Postfix queue.'
     return found
 
 
-def report(stats, codes, queued):
-    lines = [f'Last {WINDOW_HOURS} hours of outgoing mail, by provider:']
+def report(stats, codes, queued, other):
+    lines = [f'Last {WINDOW_HOURS} hours of our own outgoing mail, by provider:']
     for who in ('gmail', 'microsoft', 'yahoo', 'other'):
         c = stats.get(who, Counter())
         if not c:
@@ -135,16 +163,21 @@ def report(stats, codes, queued):
         top = ', '.join(f'{k} x{n}' for k, n in codes[who].most_common(4))
         lines.append(f'  {who:10s} sent {c["sent"]:4d}  deferred {c["deferred"]:4d}  bounced {c["bounced"]:3d}'
                      + (f'   codes: {top}' if top else ''))
+    for kind, label in (('forward', "Strangers' mail forwarded to the inboxes"), ('notice', 'Non-delivery notices')):
+        c = other[kind]
+        if c:
+            lines.append(f'{label}: sent {c["sent"]}, deferred {c["deferred"]}, refused {c["bounced"]} '
+                         '(not counted above)')
     lines.append(f'Queue: {queued if queued is not None else "unknown"}')
     return '\n'.join(lines)
 
 
 def main():
     now = dt.datetime.now(dt.timezone.utc)
-    stats, codes, flags = collect(now)
+    stats, codes, flags, other = collect(now)
     queued = queue_size()
     found = problems(stats, flags, queued)
-    text = report(stats, codes, queued)
+    text = report(stats, codes, queued, other)
     if '--print' in sys.argv:
         print(text)
         print('\n'.join(found.values()) or 'No problems.')
@@ -154,6 +187,7 @@ def main():
     with open(STATE, 'w') as handle:
         json.dump({'checked_at': now.isoformat(), 'window_hours': WINDOW_HOURS, 'queue': queued,
                    'providers': {k: dict(v) for k, v in stats.items()},
+                   'not_ours': {k: dict(v) for k, v in other.items()},
                    'codes': {k: dict(v) for k, v in codes.items()}, 'problems': found}, handle, indent=1)
     os.chmod(STATE, 0o644)
 

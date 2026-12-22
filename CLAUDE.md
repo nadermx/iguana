@@ -401,7 +401,11 @@ Detail and evidence: **`docs/mail.md`**. `iguana-mail` on the server reads the l
   dropping either breaks Outlook delivery again. Delisting needs a Microsoft account a person creates
   (scripted signup is blocked).
 - Checkout refuses common mail-domain typos (`gmial.com`, `hotmal.com`) and asks "did you mean"
-  (`sales.services.email_typo_fix`).
+  (`sales.services.email_typo_fix`). Checkout and sign-in also refuse a domain DNS says takes no mail
+  (`email_domain_dead`; fails open, off under DEBUG and in tests).
+- 🚨 **rspamd rejects inbound spam at SMTP from a score of 10** (since 2026-12-22; it only ARC-sealed before).
+  Forwarded spam that Gmail refuses counts against our IP. `iguana-mail-health` alerts only on mail we wrote;
+  forwards and Postfix's notices are separate lines in its report.
 - 🚨 **The club hears about bookings in ONE summary every 4 hours** (`send_booking_digest`), never one email per
   booking: that stream, forwarded from hello@, got us rate limited by Gmail (2026-12-07). `iguana-mail-health`
   (root, hourly) alerts john@ on Gmail/Microsoft pushback, bounce rate or queue (`docs/mail.md`).

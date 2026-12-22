@@ -1,8 +1,10 @@
+import hashlib
 import logging
 from dataclasses import dataclass, field
 
 import stripe
 from django.conf import settings
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.core.validators import validate_email
@@ -128,6 +130,54 @@ def email_typo_fix(email):
     local, _, domain = (email or '').rpartition('@')
     fixed = EMAIL_DOMAIN_TYPOS.get(domain)
     return f'{local}@{fixed}' if local and fixed else ''
+
+
+def _mail_domain_verdict(domain):
+    """'dead' when DNS itself says the domain takes no mail: it does not exist, it publishes a null MX (RFC 7505,
+    which is what example.com does), or it has neither an MX nor an address. Anything unclear (a timeout, a
+    resolver error, dnspython missing) is 'ok': a slow resolver must never cost a booking."""
+    try:
+        import dns.exception
+        import dns.resolver
+    except ImportError:
+        return 'ok'
+    resolver = dns.resolver.Resolver()
+    resolver.timeout, resolver.lifetime = 1.5, 3
+    try:
+        try:
+            answer = resolver.resolve(domain, 'MX')
+            return 'dead' if all(str(r.exchange) == '.' for r in answer) else 'ok'
+        except dns.resolver.NoAnswer:
+            pass
+        for kind in ('A', 'AAAA'):
+            try:
+                resolver.resolve(domain, kind)
+                return 'ok'
+            except dns.resolver.NoAnswer:
+                continue
+        return 'dead'
+    except dns.resolver.NXDOMAIN:
+        return 'dead'
+    except Exception:
+        return 'ok'
+
+
+def email_domain_dead(email):
+    """True when mail to this address cannot be delivered because of its DOMAIN. In three days of December 2026
+    a booking went to gmail.como.com, another to a domain that no longer exists and seven sign-in mails to
+    example.com: each one a hard bounce, which is the number Gmail weighs against everything else we send, and
+    for the two bookers a confirmation that never came. Off under DEBUG and in tests (settings.CHECK_EMAIL_DNS)."""
+    if not settings.CHECK_EMAIL_DNS:
+        return False
+    domain = (email or '').rpartition('@')[2].strip().lower().rstrip('.')
+    if not domain:
+        return False
+    key = 'maildomain:' + hashlib.sha1(domain.encode()).hexdigest()
+    verdict = cache.get(key)
+    if verdict is None:
+        verdict = _mail_domain_verdict(domain)
+        cache.set(key, verdict, 6 * 3600 if verdict == 'ok' else 600)
+    return verdict == 'dead'
 
 
 def upsert_contact(email, source, first_name='', last_name='', phone=''):

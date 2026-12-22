@@ -4,6 +4,7 @@ import json
 from zoneinfo import ZoneInfo
 import pathlib
 import re
+from unittest import mock
 from unittest.mock import patch
 from datetime import date, datetime, time, timedelta
 
@@ -321,6 +322,58 @@ class ProbeHardeningTests(ApiTestCase):
         self.assertEqual(self.reserve('a@example.com', name={'x': 1}).status_code, 400)
         self.assertFalse(Order.objects.exists())
         self.assertFalse(Contact.objects.exists())
+
+    def test_a_domain_that_takes_no_mail_is_not_booked_or_mailed(self):
+        """December 2026: a booking to gmail.como.com, one to a dead domain and seven sign-in mails to example.com
+        all hard bounced. DNS already knew; an unclear answer must still let the booking through."""
+        from django.core.cache import cache
+        from sales import services
+        cache.clear()
+        with self.settings(CHECK_EMAIL_DNS=True), mock.patch.object(services, '_mail_domain_verdict',
+                                                                    return_value='dead') as asked:
+            refused = self.reserve('fan@gmail.como.com')
+            self.assertEqual(refused.status_code, 400)
+            self.assertIn('gmail.como.com', refused.json()['error'])
+            self.assertEqual(self.sign_in_request('fan@gmail.como.com').status_code, 400)
+            self.assertEqual(asked.call_count, 1)   # the second question came from the cache
+        self.assertFalse(Order.objects.exists())
+        self.assertFalse(LoginToken.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+        cache.clear()
+        with self.settings(CHECK_EMAIL_DNS=True), mock.patch.object(services, '_mail_domain_verdict', return_value='ok'):
+            self.assertEqual(self.reserve('fan@gmail.como.com').status_code, 200)
+
+    def test_only_a_clear_dns_answer_calls_a_domain_dead(self):
+        import dns.exception
+        import dns.resolver
+        from sales.services import _mail_domain_verdict
+
+        def resolver(answers):
+            def resolve(domain, kind):
+                result = answers[kind]
+                if isinstance(result, BaseException):
+                    raise result
+                return result
+            return mock.patch('dns.resolver.Resolver', return_value=mock.Mock(resolve=resolve))
+
+        def mx(host):
+            return [mock.Mock(exchange=host)]
+
+        none = dns.resolver.NoAnswer()
+        with resolver({'MX': mx('mx.example.net.')}):
+            self.assertEqual(_mail_domain_verdict('x.test'), 'ok')
+        with resolver({'MX': mx('.')}):
+            self.assertEqual(_mail_domain_verdict('x.test'), 'dead')        # null MX, as example.com publishes
+        with resolver({'MX': dns.resolver.NXDOMAIN()}):
+            self.assertEqual(_mail_domain_verdict('x.test'), 'dead')
+        with resolver({'MX': none, 'A': none, 'AAAA': none}):
+            self.assertEqual(_mail_domain_verdict('x.test'), 'dead')
+        with resolver({'MX': none, 'A': none, 'AAAA': ['::1']}):
+            self.assertEqual(_mail_domain_verdict('x.test'), 'ok')          # no MX, but a host: mail goes there
+        with resolver({'MX': dns.exception.Timeout()}):
+            self.assertEqual(_mail_domain_verdict('x.test'), 'ok')          # unclear never costs a booking
+        with resolver({'MX': none, 'A': dns.resolver.NoNameservers()}):
+            self.assertEqual(_mail_domain_verdict('x.test'), 'ok')
 
     def test_a_misspelt_mail_domain_is_asked_about_not_booked(self):
         """November 2026: confirmations to gmail.con, hotmai.com and yahoo.con bounced, so those people never got

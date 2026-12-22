@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import config
@@ -7,6 +8,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config.SECRET_KEY
 DEBUG = getattr(config, 'DEBUG', False)
 ALLOWED_HOSTS = config.ALLOWED_HOSTS
+# Ask DNS whether an address's domain can receive mail before booking or mailing it (sales.services
+# .email_domain_dead). Off locally and in tests, where example.com addresses are the fixtures.
+CHECK_EMAIL_DNS = getattr(config, 'CHECK_EMAIL_DNS', not DEBUG and 'test' not in sys.argv[1:2])
 
 BACKEND_URL = config.BACKEND_URL.rstrip('/')
 SITE_URLS = [u.rstrip('/') for u in config.SITE_URLS]
