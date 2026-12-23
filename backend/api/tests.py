@@ -2684,7 +2684,7 @@ class AddRoundFromTheFloorTests(ApiTestCase):
         self.beer = MenuItem.objects.create(category=cat, name='Victoria', name_es='Victoria',
                                             price_cents=5000, currency='mxn')
         MenuItemIngredient.objects.create(menu_item=self.beer, inventory_item=self.stock, quantity=1)
-        self.off = MenuItem.objects.create(category=cat, name='XX', price_cents=5000, available=False)
+        self.off = MenuItem.objects.create(category=cat, name='Dos Equis (off)', price_cents=5000, available=False)
 
     def test_it_shows_what_the_table_already_has(self):
         """Adding "more" without seeing the current bill is how a round gets ordered twice."""
@@ -2769,7 +2769,8 @@ class AddRoundFromTheFloorTests(ApiTestCase):
     def test_the_page_lists_only_what_is_on_sale(self):
         page = self.client.get('/mesas/mesa/5/agregar/').content.decode()
         self.assertIn('Victoria', page)
-        self.assertNotIn('XX', page)
+        # Not 'XX': the page's random CSRF token contained that one run in sixty, and the test failed.
+        self.assertNotIn('Dos Equis', page)
 
     def test_a_silly_quantity_is_capped_not_refused(self):
         from sales.models import TableOrder
