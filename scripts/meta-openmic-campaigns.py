@@ -118,7 +118,7 @@ NIGHTS = {
         # money moved to where the reservations are. The weekly total per night is unchanged.
         # 2026-10-15: live was 220 (raised outside this script); +25% to 275 when the ads went to three days a
         # week (crm/open_mic_ads.RUN_DAYS), so each night keeps more of its old weekly spend.
-        'daily_conversions': 27500,    # centavos: 275.00 MXN
+        'daily_conversions': 40000,    # centavos: 400.00 MXN (owner, 2026-12-28)
         'daily_reach': 2000,           #           20.00 MXN, just above Meta's minimum, to keep the pixel fed
         'videos': ['openmic-es-long-9x16.mp4', 'openmic-es-short-9x16.mp4'],
         'image': 'openmic-es-flyer-4x5.jpg',
@@ -149,7 +149,7 @@ NIGHTS = {
         # 2026-10-15: live was 200; +25% to 250 with the three-day window, as for Spanish.
         # 2026-10-28: 600 at the owner's yes, with the night at 10 of 80 seats on the show day.
         # 2026-11-10: 800 (owner), after two days lost to the account's 'Payment required' with 9 of 80 booked.
-        'daily_conversions': 80000,
+        'daily_conversions': 60000,    # 600.00 MXN (owner, 2026-12-28)
         'daily_reach': 2000,
         # 2026-11-03: the owner's 30s cut (three comics, captions, doors and address on screen) added as video 2.
         'videos': ['openmic-en-long-9x16.mp4', 'openmic-en-30s-9x16.mp4'],

@@ -119,6 +119,8 @@ it pauses when the night is SOLD_OUT, full by `sales.demand`, or less than an ho
 CAMPAIGN status only, never the ad sets, so the builder's choices (superseded ad sets, retired reach) stand.
 ⚠ The ad sets carry DAILY budgets, so running three days of seven cuts open mic spend to about 3/7 of what it was
 at the same daily figure. Raise the daily budget if the nights stop filling. Raised 25% the same day (Spanish 220 to 275, English 200 to 250 MXN/day).
+**Since 2026-12-28: Spanish 400, English 600 MXN/day** (owner; before that 200 and 800). Over the previous 30 days Meta
+counted 82 bookings for 3,159 MXN on Spanish and 77 for 8,024 on English. Compare seats booked around 2027-01-11.
 ⚠ Inside the window a pause in Ads Manager is undone within ten minutes (and a resume outside it). To stop them
 deliberately set `open_mic_ads_autopilot: false` in `group_vars/all`, deploy, then run `meta-openmic-campaigns.py pause`.
 **From 3 Dec 2026 the open mics optimise on bookings (Purchase)**, owner's call after the Audience Network week.
