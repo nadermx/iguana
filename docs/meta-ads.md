@@ -236,3 +236,10 @@ are excluded from every denominator.
 🚨 **`scripts/meta-ads.py --days N` means N+1 days.** `window()` is `since = today - N, until = today`, and
 Meta's `time_range` is inclusive at both ends, so `--days 1` is yesterday AND today. It reported 1,162 MXN as
 "today" when today was 226, which reads as a fivefold overspend. `--days 0` is today.
+
+## Where a show's creative lives
+
+Its creative is read from `IGUANA_CREATIVE_DIR` (default `~/iguana-ads/creative`),
+which is a DIFFERENT folder on each machine: the `/chat/` agent builds most shows on the VPS from
+`/home/claude/iguana-ads/creative`, so a show's clips may exist only there. Check the agent's folder and its
+transcript before building a show it may already have started.

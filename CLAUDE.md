@@ -4,12 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Iguana Comedy (stand-up promoter, Quintana Roo, Mexico). Two apps in one repo: a bilingual **Astro 5 SSR site**
 (repo root) and a **Django backend** (`backend/`) that replaced the Kintana SaaS the site was originally built on.
-Repo is **`nadermx/iguana`** (public), `origin` since 2026-10-23. It used to be `SlaterMarketing/iguana`, which
-now answers 404, so a push there fails with "Repository not found". There is no private repository for this
-project, which is worth knowing before writing anything into a commit: the history is world readable and git
-history is not a place you can quietly delete from. Work happens on branch `backend-django`;
-`main` was fast-forwarded to it on 2026-10-23 and carries the backend too, so after pushing the branch run
-`git push origin backend-django:main` to keep them identical.
+Repo is **`nadermx/iguana`**, and it is **public**: there is no private one, and git history cannot be quietly deleted
+from. (The old `SlaterMarketing/iguana` answers 404.) Work happens on branch `backend-django`; after pushing it, run
+`git push origin backend-django:main` to keep `main` identical.
 `gh`'s active account is not `nadermx`, so repo settings answer 404 unless run as
 `GH_TOKEN=$(gh auth token -u nadermx) gh api ...`.
 🚨 **No customer data, ever, including in a comment or a commit message.** Cite a measurement without the
@@ -62,8 +59,8 @@ cp config_example.py config.py   # DEBUG=True, SITE_URLS, PUBLIC_API_KEYS, EMAIL
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py runserver 127.0.0.1:8000
 .venv/bin/python manage.py test api crm pos assistant                         # all backend tests (sales has none of its own)
-# 🚨 Upload tests (chat attachments, /comic/, /drop/) fail with KeyError/400 when the temp dir's disk is nearly full:
-# that is the low_on_disk guard, not a bug. Run them with TMPDIR on a roomier disk (TMPDIR=~/.cache/x ...).
+# 🚨 Upload tests fail with KeyError/400 when the temp disk is nearly full (the low_on_disk guard, not a bug):
+# run them with TMPDIR on a roomier disk (TMPDIR=~/.cache/x ...).
 .venv/bin/python manage.py test api.tests.CheckoutTests.test_member_free_tickets_then_guest_discount  # one test
 .venv/bin/python manage.py test api.tests_videos   # /upload/ pieces, /videos/, the clip finder (real ffmpeg; the AI step is mocked)
 .venv/bin/python manage.py process_videos          # web copies + AI clip jobs, what the every-minute cron runs
@@ -81,10 +78,10 @@ ansible-playbook deploy.yml --tags all,certs   # also issue missing Let's Encryp
 ansible-playbook email_check.yml               # end-to-end mail verification (asserts on DNS, DKIM, delivery)
 ```
 
-`README.md` (rewritten 2026-10-23) is the public overview; `backend/README.md` and `docs/` are current, except
-`docs/deploy-cloudflare.md` and `docs/deploy-dokploy.md` (earlier hosting) and `docs/kintana-*.md` (the SaaS-era API
-wishlist and form-endpoint notes, useful only for the contract the backend still mimics), all kept for reference. Read the matching `docs/` page before working in that area: `deploy-history`, `mail`, `meta-ads`,
-`tiktok`, `tiktok-ads`, `google-ads`, `google`, `open-mics`, `pos-and-staff-pages`, `comic-and-drop` (also `/videos/` and the AI clips), `chat-agent`, `checkout`, `security`. CLAUDE.md keeps the rules; the pages keep
+`README.md` is the public overview; `backend/README.md` and `docs/` are current, except
+`docs/deploy-cloudflare.md` and `docs/deploy-dokploy.md` (earlier hosting) and `docs/kintana-*.md` (SaaS-era notes
+on the contract the backend still mimics). Read the matching `docs/` page before working in that area: `deploy-history`, `mail`, `meta-ads`,
+`tiktok`, `tiktok-ads`, `google-ads`, `google`, `open-mics`, `pos-and-staff-pages`, `comic-and-drop` (also `/videos/` and the AI clips), `chat-agent`, `checkout`, `security`, `backups`. CLAUDE.md keeps the rules; the pages keep
 the history and evidence behind them.
 
 Local pairing: backend on `127.0.0.1:8000`, site on `127.0.0.1:4321` with `.env` / `.dev.vars` setting
@@ -171,6 +168,9 @@ URLs or `/media/...` paths; `serializers.media()` makes them absolute with `BACK
   AGOTADO or "It's over", and "76 of 80 tickets sold" where the form was, and past calendar rows say the same.
 - Event dates come from the API as `YYYY-MM-DD` (Cancun day) and the API sets `status: "past"` by the Cancun
   calendar, so filter on status rather than comparing against the server clock (`src/lib/home-page-data.ts`).
+- **Notices take themselves down**: `src/lib/site-notices.ts` (text in both languages plus an `until` time, the yellow bar
+  on the home page) and `src/lib/holiday-notice.ts` (nights with no open mic). Pages render per request, so no
+  deploy is needed to remove one.
 - Static brand media (logo, city photos, hero video) is self-hosted in `public/media/`, not on Kintana.
 - `astro.config.mjs` switches adapter on `ASTRO_ADAPTER=node`; the Cloudflare build keeps its `react-dom/server.edge`
   aliases, the Node build must not use them.
@@ -207,23 +207,16 @@ pointing at Cloudflare IPs caused the old Error 1000); `iguanacomedy.mx` 301s to
   `git worktree add --detach /tmp/x HEAD && ansible-playbook deploy.yml -e repo_root=/tmp/x -e media_src=$PWD/../backend/media`.
   🚨 Never make `backend/media` a symlink in the source tree: rsync `--delete` once swapped the server's media
   for a dangling link (`docs/deploy-history.md`). deploy.yml asserts both sides are real directories.
-- **Backups.** `/usr/local/sbin/iguana-db-backup` (from `ansible/files/iguana-db-backup.sh`, `/etc/cron.d/iguana-backup`,
-  07:20 UTC nightly) dumps Postgres to `/var/backups/iguana/daily/`, **restores it into a scratch database and
-  checks nine key tables' row counts before pruning anything**, copies Sunday's dump to `weekly/` and tars
-  `backend/media` to `media/`. Kept 30 days / 26 weeks / 8 weeks. Any failure prunes nothing, logs
-  `journalctl -t iguana-backup` and emails `john@iguanacomedy.com`; `LAST_OK` holds the last verified run.
-  The `/chat/` agent's session files are tarred nightly into `agent/`. The dev box pulls the folder, and the uploads
-  (`/var/lib/iguana/{drop,comics,chat-files}`, into `files/`), at 03:40 local (`ansible/files/pull-iguana-backups.sh`, john's crontab) into
-  `~/backups/iguana/`, never with `--delete`, keeping 90 days; errors are `ERROR iguana_backup_pull` in its
-  `pull.log`. Restore: `gunzip -c <dump> | sudo -u postgres psql -d iguana` into an EMPTY database (the dump
-  is `--no-owner --no-acl`, so re-grant to `iguana` afterwards).
+- **Backups** (`docs/backups.md`): nightly at 07:20 UTC, Postgres to `/var/backups/iguana/`, restored into a scratch
+  database and checked before anything is pruned; `LAST_OK` holds the last verified run. The dev box pulls a copy to
+  `~/backups/iguana/`, never with `--delete`. Restore only into an EMPTY database, then re-grant to `iguana`.
 - Mail (`ansible/mail.yml`): Postfix + OpenDKIM for every zone in `mail_zones` (`iguanacomedy.mx` and
   `iguanacomedy.com`, each with its own DKIM key under selector `mail`), one mail host `mail.iguanacomedy.mx`
   because the PTR points there. `mail_human_aliases` (hello, info, bills, andrew, john, will, will.slater) deliver to the local
   `inbox` user **and** forward to `mail_forwards`; role/DSN addresses deliver locally only; no catch-all, so
   anything else is rejected at RCPT. Forwards go out through `postsrsd` (SRS) and carry an ARC seal from rspamd, so Gmail
-  trusts them; without both they landed in spam (2026-10-28, `docs/mail.md`). 38.86.78.0/24 is on the Spamhaus PBL, so Postfix prefers IPv6 (Gmail
-  rejects the v4 address).
+  trusts them; without both they landed in spam (2026-10-28, `docs/mail.md`). Postfix prefers IPv6: our IPv4
+  is on the Spamhaus PBL.
 
 **The deploy is shaped by incidents** (`docs/deploy-history.md`), so keep these:
 - 🚨 **Give any new NOT NULL column a DB default in a follow-up migration** (Postgres only). Between `migrate` and
@@ -292,6 +285,16 @@ and a new string should go through one of them rather than be written inline:
   for both hid the room's state everywhere until 2026-09-25 (`DemandNudgeTests`). Seats a guest promoter sold
   (`TicketType.sold_elsewhere`) count.
 
+### Switches the owner sets on one event or ticket type
+
+- Event tags: `open-mic` (makes the night an open mic everywhere), `no-ads` (this open mic night runs no ads),
+  `hide-counter` (no seat counter anywhere a visitor looks; ads and `/stats/` still use the real count).
+- `POSTPONED` status: no checkout, no demand line and no price on the card.
+- `TicketType.sold_in` (2 for a 2x1): sold only in multiples of it. `price_cents` stays PER SEAT and every seat is its own
+  ticket; the cards say "2x1 · $200".
+- A presale price steps up at `price_change_at`: the `apply_price_changes` cron writes `price_after_cents` into
+  `price_cents`, so every reader sees one price.
+
 ### Newsletter, city alerts and who signs up from where
 
 - The home hero's newsletter sign-up (`NewsletterSignup.astro`, endpoint `newsletter`) joins `Newsletter`, double
@@ -305,17 +308,18 @@ and a new string should go through one of them rather than be written inline:
 
 **Read `docs/meta-ads.md` before touching a campaign** (IDs, scripts, targeting, Graph API traps, and how `/stats/`
 reports spend); TikTok tracking is in `docs/tiktok-ads.md`, and its accounts, IDs and the pending Marketing API
-app (token via `scripts/tiktok-auth.py`) in **`docs/tiktok.md`**. **Google Ads exists since 2026-12-07** (account 647-214-7650, tag
-`AW-18621389344`, `docs/google-ads.md`): tracking only, reported from the BROWSER on the order page
-(`sales/google_ads.py`, once per fresh order), no campaigns yet. **API access to Google Ads, YouTube and the
-Business Profile (Maps) is `docs/google.md`**: credentials, IDs, and what is pending (refresh token via
-`scripts/google-auth.py`, waiting on a new passkey on hello@ until about 9 to 14 Dec; Business Profile quota). Ads API
-access is a Cloud-console setting now, not a developer token: project `iguana-comedy-api` has **Explorer** access
-(2,880 ops/day on real accounts) since 2026-12-07, via manager account 358-252-6660. Operator scripts read `~/.credentials/meta/iguanacomedy/token`;
+app (token via `scripts/tiktok-auth.py`) in **`docs/tiktok.md`**. **Google Ads** (`docs/google-ads.md`) is
+tracking only, reported from the BROWSER on the order page (`sales/google_ads.py`, once per fresh order), no campaigns
+yet. API access to Google Ads, YouTube and the Business Profile (Maps), including what is still pending, is
+**`docs/google.md`**. Operator scripts read `~/.credentials/meta/iguanacomedy/token`;
 ad account `act_178760798664478`, pixel `2122037578734069`. Always:
 
-- **The goal is full nights: 80 reservations on an open mic, 80 on a paid show.** An underfilled night with a live
-  campaign is a reason to raise the budget; a lifetime budget is a CAP, so check `budget_remaining` near a show.
+- **The goal is full nights: 80 reservations on an open mic, 80 on a paid show.** On a PAID show, an
+  underfilled night with a live campaign is a reason to raise the budget (up to its cap); a lifetime budget is a CAP,
+  so check `budget_remaining` near a show.
+- 🚨 **Open mic budgets are the owner's: report the fill, never change them unasked.** Spanish 400, English 600 MXN/day
+  since 2026-12-28. A change goes in Meta AND in `NIGHTS` in `scripts/meta-openmic-campaigns.py`, or re-running that
+  script puts the old figure back.
 - 🚨 **`ACTIVE` is not evidence of spend**, at any level: ad sets say ACTIVE past their `end_time`, and an ACTIVE
   campaign spends nothing when its ad set or ads are paused. Judge by `meta-ads.py status`.
   🚨 `meta-ads.py --days N` means N+1 days; `--days 0` is today.
@@ -333,16 +337,16 @@ ad account `act_178760798664478`, pixel `2122037578734069`. Always:
 - 🚨 **Every PAID show passes `scripts/meta-show-campaign.py --show <key> preflight` before a peso is spent**, and
   optimises on custom conversion `1670646004630204` (paid checkouts), never plain InitiateCheckout.
   🚨 **Never a price in ad copy** (owner, 2026-12-11): prices change and a live ad's text cannot; preflight FAILs one.
-  One `SHOWS[...]` entry per show. Its creative is read from `IGUANA_CREATIVE_DIR` (default `~/iguana-ads/creative`),
-  which is a DIFFERENT folder on each machine: the `/chat/` agent builds most shows on the VPS from
-  `/home/claude/iguana-ads/creative`, so a show's clips may exist only there. Check the agent's folder and its
-  transcript before building a show it may already have started. A show with no entry has no ads.
+  One `SHOWS[...]` entry per show. Its clips may exist only on the VPS
+  (`/home/claude/iguana-ads/creative`), because the `/chat/` agent builds most shows there: check that folder and its
+  transcript first (`docs/meta-ads.md`, "Where a show's creative lives"). A show with no entry has no ads.
 - **Open mic ad sets optimise on bookings (Purchase) from 3 Dec 2026** (owner). Meta cannot change a published
   ad set's goal, so `· purchase` copies sit beside the `· checkout` ones and `crm.open_mic_ads.SWITCH_TO_PURCHASE`
   makes the autopilot run the purchase set and pause the checkout one from that date.
 - 🚨 **Open mic ads point at `/open-mic/` and the server switches them** (`open_mic_ads --apply`, every 10 minutes):
   a night's ads run only on the show day and the two days before, stop when full or under an hour away, and a
-  hand pause inside that window is undone. Stop it with `open_mic_ads_autopilot: false`, deploy, then
+  hand pause inside that window is undone. To stop ONE
+  night, tag the event `no-ads`. To stop them all: `open_mic_ads_autopilot: false`, deploy, then
   `meta-openmic-campaigns.py pause`.
 - 🚨 **No request path may call Meta.** `snapshot_ad_spend` writes `crm.AdSpend` every 15 minutes and `/stats/`
   reads rows. Reach and frequency are never summed across days (`window='WEEK'` rows hold them; sum spend over
@@ -430,16 +434,13 @@ optional there (`settings.OPTIONAL_EMAIL_FORMS`) and the alert goes to Andrew an
   `/var/lib/iguana/drop`. Never copy any of it into the repo; read it into `~/.credentials/iguanacomedy-business/`
   and delete it from the server once used. `/upload/` is the same view (the address given to the owner). Its
   "For the site" heading is the exception: those photos and videos go to `/var/lib/iguana/chat-files/upload/` for
-  the `/chat/` agent, not beside the IDs (`assistant/files.py`). Any size (multi-GB is normal): the page sends
-  16 MB pieces, three at a time and in any order (`action=chunk`/`finish`); each piece is logged in
-  `.parts/<id>.got` and finish refuses a file with a hole, so nginx's 1700m only limits the no-JavaScript form post.
+  the `/chat/` agent, not beside the IDs (`assistant/files.py`). Any size works
+  (multi-GB is normal): the page sends 16 MB pieces and finish refuses a file with a hole.
 - `/videos/` (`api/videos_views.py`, superusers): every video sent "For the site" is a `catalog.SiteVideo`. The
-  `process_videos` cron (every minute, one `flock`, nice 19) makes an H.264 web copy in
-  `/var/lib/iguana/site-videos` (served at `/site-videos/`, kept out of `backend/media` so the weekly media
-  tarball never carries video) and runs `ClipJob`s: faster-whisper on the box, laughs from the audio, then Claude
-  through the club's account (`iguana-clip-ai`, Read tool only) picks short/long clips per comedian. "Edit with AI"
-  is a per-video `/chat/` conversation whose results come back through `iguana-manage add_site_video`. Nothing
-  is ever published automatically: "Show on the site" feeds `/api/public/v1/videos` and `/en|es/videos/`.
+  `process_videos` cron makes a web copy in `/var/lib/iguana/site-videos` (never `backend/media`: the weekly media
+  tarball must not carry video) and runs `ClipJob`s, where Claude picks clips per comedian. "Edit with AI" is a
+  per-video `/chat/` conversation. Nothing is ever published automatically: "Show on the site" feeds
+  `/api/public/v1/videos` and `/en|es/videos/`.
 
 ### `/chat/`: a Claude Code instance runs the site too (detail: `docs/chat-agent.md`)
 

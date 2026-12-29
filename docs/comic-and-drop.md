@@ -45,6 +45,7 @@ free disk (`assistant.files.low_on_disk`, 5 GB kept free). A video sent "For the
 The `process_videos` cron (every minute, `flock`, ffmpeg at nice 19, `journalctl -t iguana-videos`) makes an
 H.264 web copy and a poster in `SITE_VIDEOS_DIR` (`/var/lib/iguana/site-videos`, served at `/site-videos/`), outside
 `backend/media` so the weekly media tarball never carries video. The original is never changed.
+Pieces go three at a time and in any order; each is logged in `.parts/<id>.got`, and finish refuses a file with a hole.
 
 `/videos/` (superusers, `api/videos_views.py`) lists them: watch, title in both languages, trim (re-made from the
 original), order, delete (original to `upload/.trash/`, emptied after 30 days), and **Show on the site**, which
