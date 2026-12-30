@@ -3,6 +3,7 @@ import { mergeBrand } from "../lib/merge-brand";
 import type { MergedSite } from "../lib/merge-brand";
 import { t } from "../i18n/ui";
 import { localizePath, getAlternatePath } from "../i18n/routes";
+import { storeHref } from "../lib/store-link";
 import type { Locale } from "../i18n/locale";
 import {
   LOCALE_PREFERENCE_COOKIE,
@@ -101,7 +102,7 @@ const esPath =
       >
         {
           links.map((link, index) => {
-            const href = localizePath(locale, link.key);
+            const href = link.key === "store" ? storeHref(locale) : localizePath(locale, link.key);
             const active = !link.external && matches(href);
             return (
               <>
@@ -205,7 +206,7 @@ const esPath =
       <nav class="mt-8 flex flex-1 flex-col gap-1" aria-label={t(locale, "nav.aria.mobile")}>
         {
           links.map((link) => {
-            const href = localizePath(locale, link.key);
+            const href = link.key === "store" ? storeHref(locale) : localizePath(locale, link.key);
             const active = !link.external && matches(href);
             return (
               <a

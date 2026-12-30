@@ -72,31 +72,31 @@ class PageTests(TestCase):
                 response = self.client.get(path, {'lang': lang})
                 self.assertContains(response, f'<html lang="{lang}">')
                 self.assertContains(response, 'content="noindex"')
-        self.assertContains(self.client.get('/store/p/hat/?lang=es'), 'Muy pronto')
+        self.assertContains(self.client.get('/store/p/hat-guy/?lang=es'), 'Muy pronto')
         self.assertEqual(self.client.get('/store/p/nope/').status_code, 404)
 
     def test_a_closed_store_sells_nothing(self):
         with patch('store.orders.open_checkout') as checkout:
-            response = self.client.post('/store/buy/', {'product': 'hat', 'size': 'One size', 'country': 'US'})
+            response = self.client.post('/store/buy/', {'product': 'hat-guy', 'size': 'One size', 'country': 'US'})
         self.assertIn('error=1', response['Location'])
         checkout.assert_not_called()
 
     @OPEN
     def test_an_open_store_is_indexable(self):
-        self.assertNotContains(self.client.get('/store/p/hat/?lang=en'), 'noindex')
-        self.assertContains(self.client.get('/store/sitemap.xml'), '/p/hat/?lang=es')
+        self.assertNotContains(self.client.get('/store/p/hat-guy/?lang=en'), 'noindex')
+        self.assertContains(self.client.get('/store/sitemap.xml'), '/p/hat-guy/?lang=es')
 
     def test_store_host_drops_the_prefix(self):
         with override_settings(ALLOWED_HOSTS=['*']):
             page = self.client.get('/store/', {'lang': 'en'}, headers={'host': 'store.iguanacomedy.com'}).content.decode()
-        self.assertIn('href="/p/hat/?lang=en"', page)
+        self.assertIn('href="/p/hat-guy/?lang=en"', page)
         self.assertNotIn('href="/store/', page)
 
     def test_quote_and_cart(self):
-        quote = self.client.get('/store/quote/', {'product': 'hat', 'size': 'One size', 'quantity': 1, 'country': 'MX'}).json()
+        quote = self.client.get('/store/quote/', {'product': 'hat-guy', 'size': 'One size', 'quantity': 1, 'country': 'MX'}).json()
         self.assertEqual((quote['price'], quote['shipping']), ('640 MXN', '252 MXN'))
-        for bad in ({'product': 'hat', 'size': 'XL', 'country': 'US'}, {'product': 'hat', 'size': 'One size', 'country': 'BR'},
-                    {'product': 'hat', 'size': 'One size', 'country': 'US', 'quantity': '99'}):
+        for bad in ({'product': 'hat-guy', 'size': 'XL', 'country': 'US'}, {'product': 'hat-guy', 'size': 'One size', 'country': 'BR'},
+                    {'product': 'hat-guy', 'size': 'One size', 'country': 'US', 'quantity': '99'}):
             self.assertEqual(self.client.get('/store/quote/', bad).status_code, 400)
         self.client.post('/store/cart/change/', {'product': 'sticker-logo', 'size': '4 in', 'quantity': 2})
         self.client.post('/store/cart/change/', {'product': 'tee-laugh-black', 'size': '2XL'})

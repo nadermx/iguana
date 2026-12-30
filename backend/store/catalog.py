@@ -40,9 +40,19 @@ def _laugh(colour_slug, colour, variants, front):
 
 def _stitched(colour_slug, colour, variants):
     return _tee(f'tee-stitched-{colour_slug}', 'Stitched Iguana Tee', colour, variants, '26', '13.41',
-                ['The iguana and iguanacomedy.com embroidered on the chest, like a polo logo', 'Nothing on the back'],
-                [{'type': 'embroidery_chest_left', 'art': f'stitch-on-{colour_slug}-2'}],
+                ['A small iguana embroidered on the chest, like a polo logo', 'Nothing on the back'],
+                [{'type': 'embroidery_chest_left', 'art': f'chest-on-{colour_slug}'}],
                 [{'id': 'embroidery_type', 'value': 'flat'}, {'id': 'thread_colors_chest_left', 'value': _THREADS}])
+
+
+def _hat(slug, name, front):
+    return {
+        'slug': f'hat-{slug}', 'kind': 'hat', 'name': name, 'colour': 'Black / White', 'price': D('32'), 'floor': D('6'),
+        'variants': {'One size': 11420}, 'cost': {'One size': D('18.25')}, 'extra': {}, 'chart': None, 'not_to': ('UA',),
+        'spec': [front, 'Richardson 112, the classic trucker', 'Adjustable snapback, one size fits most', 'Made to order'],
+        'files': [{'type': 'embroidery_front_large', 'art': f'hat-{slug}'}],
+        'options': [{'id': 'embroidery_type', 'value': 'flat'}, {'id': 'thread_colors_front_large', 'value': _THREADS}],
+    }
 
 
 def _sticker(slug, name):
@@ -60,24 +70,18 @@ PRODUCTS = {p['slug']: p for p in [
     _laugh('yellow', 'Yellow', _YELLOW, 'The iguana at the microphone on the front'),
     _laugh('black', 'Black', _BLACK, 'The iguana in a pocket on the front'),
     _laugh('white', 'White', _WHITE, 'The Iguana Comedy logo on the front'),
-    {
-        'slug': 'hat', 'kind': 'hat', 'name': 'Iguana Trucker Hat', 'colour': 'Black / White', 'price': D('32'),
-        'variants': {'One size': 11420}, 'cost': {'One size': D('18.25')}, 'extra': {}, 'floor': D('6'), 'chart': None,
-        'not_to': ('UA',),
-        'spec': ['Richardson 112, the classic trucker', 'The iguana and iguanacomedy.com embroidered on the front',
-                 'Adjustable snapback, one size fits most', 'Made to order'],
-        'files': [{'type': 'embroidery_front_large', 'art': 'hat-2'}],
-        'options': [{'id': 'embroidery_type', 'value': 'flat'}, {'id': 'thread_colors_front_large', 'value': _THREADS}],
-    },
+    _hat('guy', 'Iguana Hat', 'The iguana embroidered on the front'),
+    _hat('line', 'Iguana Comedy Hat, one line', 'Iguana Comedy embroidered on the front in one line'),
+    _hat('two-lines', 'Iguana Comedy Hat, two lines', 'Iguana Comedy embroidered on the front in two lines'),
     _tee('tee-mic-yellow', 'Iguana Mic Tee', 'Yellow', _YELLOW, '24', '11.92',
-         ['The iguana at the microphone and iguanacomedy.com on the front', 'Nothing on the back'],
-         [{'type': 'front', 'art': 'yellow-simple'}]),
+         ['The iguana at the microphone on the front', 'Nothing on the back'],
+         [{'type': 'front', 'art': 'yellow-front'}]),
     _tee('tee-pocket-black', 'Pocket Iguana Tee', 'Black', _BLACK, '24', '11.92',
-         ['The iguana in a pocket and iguanacomedy.com on the front', 'Nothing on the back'],
-         [{'type': 'front', 'art': 'black-simple'}]),
+         ['The iguana in a pocket on the front', 'Nothing on the back'],
+         [{'type': 'front', 'art': 'black-front'}]),
     _tee('tee-logo-white', 'Iguana Logo Tee', 'White', _WHITE, '24', '11.92',
-         ['The Iguana Comedy logo and iguanacomedy.com on the front', 'Nothing on the back'],
-         [{'type': 'front', 'art': 'white-simple'}]),
+         ['The Iguana Comedy logo on the front', 'Nothing on the back'],
+         [{'type': 'front', 'art': 'white-front'}]),
     _stitched('black', 'Black', _BLACK),
     _stitched('white', 'White', _WHITE),
     _sticker('pocket', 'Pocket Iguana Sticker'),

@@ -131,15 +131,6 @@ async function addApiPages(map: Map<string, LocalizedSitemapEntry>, client: Kint
   } catch {
     /* noop */
   }
-
-  try {
-    const products = await client.listStoreProducts({ limit: 100 });
-    const slugs = products.map((product) => product.slug?.trim()).filter((slug): slug is string => Boolean(slug));
-    if (slugs.length) addRoute(map, "store", 0.8);
-    for (const slug of slugs) addRoute(map, "productDetail", 0.5, { slug });
-  } catch {
-    /* noop */
-  }
 }
 
 export async function buildLocalizedSitemapEntries(): Promise<LocalizedSitemapEntry[]> {

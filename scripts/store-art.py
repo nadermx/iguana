@@ -263,23 +263,31 @@ def threads(img):
     return Image.fromarray(colours[pick], 'RGBA')
 
 
-def stitched(size, head_width, text_width, colour, outline):
-    out = Image.new('RGBA', size, (0, 0, 0, 0))
-    top, text = head(head_width, outline), address(text_width, colour, thicker=1)
-    gap = 26
-    y = (size[1] - top.height - gap - text.height) // 2
-    paste(out, top, size[0] / 2, y)
-    paste(out, text, size[0] / 2, y + top.height + gap)
+def chest(outline):
+    """The iguana alone, 3 in wide, stitched on the chest of a shirt with no words on it (owner)."""
+    out, art = Image.new('RGBA', (1200, 1200), (0, 0, 0, 0)), head(900, outline)
+    paste(out, art, 600, (1200 - art.height) / 2)
     return threads(out)
 
 
-def hat():
-    """5.9 x 2 in across the front of the cap: the iguana, then the address."""
+def hat(kind):
+    """5.9 x 2 in across the front of the cap: the iguana, or the club's name on one line or two. No address (owner)."""
+    if kind == 'guy':
+        art = head(960, 16)
+    else:
+        name = trim(tint(load('yellow-front').crop((860, 235, 1140, 460)), BLACK))
+        if kind == 'line':
+            ink = (np.asarray(name.getchannel('A')) > 60).sum(1)
+            split = 40 + int(ink[40:-40].argmin())  # the emptiest row between the two words
+            words = [trim(drop_strays(name.crop(box))) for box in (
+                (0, 0, name.width, split), (0, split, name.width, name.height))]
+            name = Image.new('RGBA', (words[0].width + 22 + words[1].width, max(w.height for w in words)), (0, 0, 0, 0))
+            name.alpha_composite(words[0], (0, 0))
+            name.alpha_composite(words[1], (words[0].width + 22, 0))
+        scale = min(1700 / name.width, 560 / name.height)
+        art = tint(enlarge(name, scale, [BLACK]), WHITE)
     out = Image.new('RGBA', (1770, 600), (0, 0, 0, 0))
-    top, text = head(600, 12), address(1040, WHITE, thicker=1)
-    left = (1770 - top.width - 30 - text.width) // 2
-    out.alpha_composite(top, (left, (600 - top.height) // 2))
-    out.alpha_composite(text, (left + top.width + 30, (600 - text.height) // 2 + 30))
+    out.alpha_composite(art, ((1770 - art.width) // 2, (600 - art.height) // 2))
     return threads(out)
 
 
@@ -307,25 +315,18 @@ def black_front():
     return front
 
 
-def simple(front, colour, middle, below, width):
-    """A shirt with nothing on its back carries the address under the logo instead."""
-    paste(front, address(round(width * S), colour), middle * S, (below - 235) * S)
-    return front
-
-
 FILES = {
-    'white-simple': lambda: simple(white_front(), BLACK, 426, 662, 400),
-    'black-simple': lambda: simple(black_front(), WHITE, 290, 672, 270),
-    'yellow-simple': lambda: simple(yellow_front(), BLACK, 1003, 462, 270),
     'white-front': white_front,
     'black-front': black_front,
     'yellow-front': yellow_front,
     'white-back': lambda: shirt_back('white-back', BLACK),
     'black-back': lambda: shirt_back('black-back', WHITE),
     'yellow-back': yellow_back,
-    'stitch-on-white-2': lambda: stitched((1200, 1200), 800, 1130, BLACK, 0),
-    'stitch-on-black-2': lambda: stitched((1200, 1200), 800, 1130, WHITE, 14),
-    'hat-2': hat,
+    'chest-on-white': lambda: chest(0),
+    'chest-on-black': lambda: chest(14),
+    'hat-line': lambda: hat('line'),
+    'hat-guy': lambda: hat('guy'),
+    'hat-two-lines': lambda: hat('two'),
     'sticker-pocket': lambda: sticker(load('black-front'), 5),
     'sticker-logo': lambda: sticker(load('white-front'), 4),
     'sticker-laugh': lambda: sticker(load('yellow-back').crop((0, 290, 1276, 760)), 2.6),

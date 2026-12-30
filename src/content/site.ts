@@ -50,6 +50,7 @@ export const site = {
    * 52 988 937 0209 (988, a typo), so every WhatsApp button dialled a wrong number until 2026-09-17.
    */
   whatsappE164: "529989370209",
+  storeUrl: "https://store.iguanacomedy.com",
   instagramUrl: "https://www.instagram.com/iguanacomedy/",
   facebookUrl: "https://www.facebook.com/IguanaComedy",
   linkedInUrl: "https://www.linkedin.com/company/iguanacomedy",

@@ -3,6 +3,7 @@ import { site } from "../content/site";
 import NewsletterSignup from "./NewsletterSignup.astro";
 import { t } from "../i18n/ui";
 import { localizePath } from "../i18n/routes";
+import { storeHref } from "../lib/store-link";
 import type { Locale } from "../i18n/locale";
 
 interface Props {
@@ -73,7 +74,7 @@ const directionsHref = `https://www.google.com/maps/dir/?api=1&destination=${sit
         <a class="block hover:text-brand" href={localizePath(locale, "comedians")}>{t(locale, "footer.wallOfComedians")}</a>
         <a class="block hover:text-brand" href={localizePath(locale, "menu")}>{t(locale, "footer.menu")}</a>
         <a class="block hover:text-brand" href={localizePath(locale, "videos")}>{t(locale, "footer.videos")}</a>
-        <a class="block hover:text-brand" href={localizePath(locale, "store")}>{t(locale, "nav.merch")}</a>
+        <a class="block hover:text-brand" href={storeHref(locale)}>{t(locale, "nav.merch")}</a>
       </nav>
     </div>
     <div>
@@ -106,7 +107,7 @@ const directionsHref = `https://www.google.com/maps/dir/?api=1&destination=${sit
   >
     <p class="text-sm text-neutral-500">© {new Date().getFullYear()} Iguana Comedy. {t(locale, "footer.copyright")}.</p>
     <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
-      <a href={localizePath(locale, "store")} class="text-sm text-neutral-500 hover:text-brand">
+      <a href={storeHref(locale)} class="text-sm text-neutral-500 hover:text-brand">
         {t(locale, "nav.merch")}
       </a>
       <div class="flex items-center gap-2" role="group" aria-label={t(locale, "footer.socialAriaGroup")}>

@@ -7,7 +7,7 @@
  * The route key stays in `src/i18n/routes.ts` because the account screens still link to it after a Stripe
  * cancel, and an old newsletter or an indexed search result still points here.
  */
-import { localizePath } from "../../i18n/routes";
+import { storeHref } from "../../lib/store-link";
 
-return Astro.redirect(localizePath("es", "store"), 301);
+return Astro.redirect(storeHref("es"), 301);
 ---
