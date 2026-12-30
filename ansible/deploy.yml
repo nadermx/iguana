@@ -18,6 +18,9 @@
     # Where media is uploaded from (add-only). Override when deploying from a clean git worktree, which has no media.
     media_src: "{{ repo_root }}/backend/media"
     fixture_local: "{{ playbook_dir }}/../backend/local_data.json"
+    # The merch store sells nothing until Iguana's own Printful token is here (docs/store.md).
+    printful_token_file: "{{ lookup('env', 'HOME') }}/.credentials/printful/iguanacomedy/api_token"
+    store_open: "{{ printful_token_file is file }}"
   tasks:
     # ---------------------------------------------------------------- system
     - name: Install system packages
@@ -464,6 +467,17 @@
         job: >-
           flock -n /tmp/iguana-process-videos.lock timeout 7h {{ app_dir }}/backend/venv/bin/python
           {{ app_dir }}/backend/manage.py process_videos 2>&1 | logger -t iguana-videos
+
+    - name: Send paid store orders to Printful and pick up tracking
+      become: true
+      become_user: "{{ deploy_user }}"
+      cron:
+        name: iguana store orders
+        user: "{{ deploy_user }}"
+        minute: "*/10"
+        job: >-
+          flock -n /tmp/iguana-store-orders.lock timeout 9m {{ app_dir }}/backend/venv/bin/python
+          {{ app_dir }}/backend/manage.py store_orders 2>&1 | logger -t iguana-store
 
     - name: Honour unsubscribes that arrive as email
       become: true

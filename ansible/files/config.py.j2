@@ -7,7 +7,7 @@ SECRET_KEY = '{{ django_secret_key }}'
 # been told about, which is what those pages did until this line included them.
 ALLOWED_HOSTS = {{ ([api_domain] + api_alias_domains + [site_domain, 'www.' + site_domain]
                     + redirect_domains + (redirect_domains | map('regex_replace', '^', 'www.') | list)
-                    + [server_ipv4, '127.0.0.1']) | to_json }}
+                    + ['store.' + site_domain, server_ipv4, '127.0.0.1']) | to_json }}
 BACKEND_URL = '{{ backend_url }}'
 SITE_URLS = {{ site_urls | to_json }}
 DATABASE = {
@@ -36,6 +36,9 @@ META_AD_ACCOUNT = '{{ meta_ad_account }}'
 # Paid-show ad autopilot ceiling per show, centavos (crm/show_ads.py). Owner set 3,000 MXN on 2026-12-07.
 SHOW_AD_CAP_CENTS = {{ show_ad_cap_cents | default(300000) | int }}
 SHOW_AD_CAPS = {{ show_ad_caps | default({}) | to_json }}
+# The merch store opens by itself on the first deploy after this token file exists (docs/store.md).
+STORE_URL = 'https://store.{{ site_domain }}'
+PRINTFUL_API_TOKEN = '{{ lookup('file', printful_token_file) if store_open else '' }}'
 GEOIP_DB = '{{ geoip_db }}'
 DROP_PIN = '{{ drop_pin }}'
 DROP_DIR = '{{ drop_dir }}'

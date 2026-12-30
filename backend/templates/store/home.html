@@ -1,0 +1,8 @@
+{% extends "store/base.html" %}{% load showtime %}
+{% block content %}
+<div class="intro">
+  <h1>{% t lang "Wear the iguana" %}</h1>
+  <p>{% t lang "Shirts, hats and stickers from the comedy club in Playa del Carmen. Made to order, shipped worldwide." %}</p>
+</div>
+<div class="grid">{% for p in products %}{% include "store/_card.html" %}{% endfor %}</div>
+{% endblock %}

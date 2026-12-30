@@ -346,6 +346,8 @@ class MenuItem(models.Model):
     name_es = models.CharField(max_length=120, blank=True, help_text='Spanish name; blank falls back to the name.')
     description = models.CharField(max_length=300, blank=True)
     description_es = models.CharField(max_length=300, blank=True, help_text='Spanish; blank falls back.')
+    image_url = models.CharField(max_length=500, blank=True, default='', db_default='',
+                                 help_text='Photo on the menu: a /media/... path or an absolute URL')
     price_cents = models.PositiveIntegerField()
     currency = models.CharField(max_length=3, default='mxn')
     # Turned off for the night rather than deleted, so it comes back without being retyped and an old order

@@ -125,7 +125,7 @@ class FormSubmissionAdmin(admin.ModelAdmin):
 class MenuItemInline(admin.TabularInline):
     model = MenuItem
     extra = 1
-    fields = ('name', 'name_es', 'description', 'description_es', 'price_cents', 'currency', 'available', 'sort_order')
+    fields = ('name', 'name_es', 'description', 'description_es', 'image_url', 'price_cents', 'currency', 'available', 'sort_order')
 
 
 @admin.register(MenuCategory)

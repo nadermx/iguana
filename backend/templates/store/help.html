@@ -1,0 +1,12 @@
+{% extends "store/base.html" %}{% load showtime %}
+{% block title %}{% t lang "Shipping and returns" %} · Iguana Comedy{% endblock %}
+{% block content %}<div class="narrow">
+  <h1>{% t lang "Shipping and returns" %}</h1>
+  <p>{% t lang "We make everything after you order it, which takes 2 to 5 business days. Delivery then usually takes 3 to 6 business days in the US and Canada and 1 to 4 weeks elsewhere, Mexico included." %}</p>
+  <p>{% t lang "The product page shows the shipping price for your country. We email you when your order ships, with a tracking number if the parcel has one." %}</p>
+  <p>{% t lang "Some countries charge import duty or tax when the parcel arrives. You pay that." %}</p>
+  <h2>{% t lang "Something wrong with it?" %}</h2>
+  <p>{% t lang "If it arrives damaged or misprinted, or never arrives, email {0} within 30 days with your order number and a photo. You choose: we replace it or refund it." reply_to %}</p>
+  <h2>{% t lang "Changed your mind?" %}</h2>
+  <p>{% t lang "Email us within 14 days of delivery and send it back unused. We refund the price of the item once we have it. You pay the return postage." %}</p>
+</div>{% endblock %}

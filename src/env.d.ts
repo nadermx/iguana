@@ -9,6 +9,7 @@ declare namespace App {
 
 interface Env {
   PUBLIC_SITE_URL?: string;
+  PUBLIC_STORE_URL?: string;
   PUBLIC_KINTANA_API_KEY?: string;
   PUBLIC_KINTANA_BASE_URL?: string;
   PUBLIC_KINTANA_TRACKER_TOKEN?: string;

@@ -393,6 +393,13 @@ def stripe_webhook(request):
             payment = PosPayment.objects.filter(pk=meta.get('payment_id')).first()
             if payment:
                 settle_pos(payment, obj.get('latest_charge') or '')
+        elif meta.get('purpose') == 'store':
+            from store import orders as store_orders
+            from store.models import StoreOrder
+
+            order = StoreOrder.objects.filter(token=meta.get('order')).first()
+            if order:
+                store_orders.settle(order)
         elif meta.get('purpose') == 'table':
             # 🚨 The backstop that matters most here. A table pays, the phone loses signal on the way out of a
             # basement room, and the browser never gets to confirm: without this the card is charged and the

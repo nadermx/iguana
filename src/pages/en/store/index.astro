@@ -13,6 +13,10 @@ import { localizePath } from "../../../i18n/routes";
 const locale = getLocale(Astro);
 const storeBase = localizePath(locale, "store");
 
+// Merch is sold on store.iguanacomedy.com (backend/store). Set by ansible once that store is open.
+const storeUrl = import.meta.env.PUBLIC_STORE_URL?.trim();
+if (storeUrl) return Astro.redirect(`${storeUrl}/?lang=${locale}`, 302);
+
 const { apiKey, baseUrl, hasCredentials } = getKintanaEnv();
 const collectionFilter = Astro.url.searchParams.get("collection")?.trim() ?? "";
 

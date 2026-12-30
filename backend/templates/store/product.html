@@ -1,0 +1,32 @@
+{% extends "store/base.html" %}{% load static showtime %}
+{% block title %}{% t lang product.name %}{% if product.colour %} ({% t lang product.colour %}){% endif %} · Iguana Comedy{% endblock %}
+{% block og_title %}{% t lang product.name %}{% if product.colour %} ({% t lang product.colour %}){% endif %}{% endblock %}
+{% block description %}{% for s in product.spec %}{% t lang s %}. {% endfor %}{% endblock %}
+{% block og_image %}{{ product.slug }}{% endblock %}
+{% block head %}{% if schema %}<script type="application/ld+json">{{ schema }}</script>{% endif %}{% endblock %}
+{% block content %}
+<div class="product">
+  <div class="photos">{% for i in product.pictures %}<img src="{% static i %}" alt="{% t lang product.name %}, {% if forloop.first %}{% t lang "Front" %}{% else %}{% t lang "Back" %}{% endif %}" width="1000" height="1000">{% endfor %}</div>
+  <form method="post" action="{{ base }}/buy/{{ qs }}" id="buy" data-quote="{{ base }}/quote/" data-later="{% t lang "Shown at checkout" %}">
+    {% csrf_token %}<input type="hidden" name="product" value="{{ product.slug }}">
+    <h1>{% t lang product.name %}</h1>
+    {% if product.colour %}<p class="meta">{% t lang product.colour %}</p>{% endif %}
+    {% if error %}<p class="error" role="alert">{% t lang "Checkout did not open. Nothing was charged. Please try again." %}</p>{% endif %}
+    <ul>{% for s in product.spec %}<li>{% t lang s %}</li>{% endfor %}</ul>
+    {% if sizes|length > 1 %}<label>{% t lang "Size" %}
+      <select name="size">{% for s in sizes %}<option value="{{ s.size }}"{% if s.size == start %} selected{% endif %}>{% t lang s.size %} · {{ s.cents|money:currency }}</option>{% endfor %}</select>
+    </label>{% else %}<input type="hidden" name="size" value="{{ start }}">{% endif %}
+    {% if chart %}<details><summary>{% t lang "Size chart" %}</summary>
+      <p class="small">{% t lang "Measure around the fullest part of your chest." %}</p>
+      <table class="chart"><tr><th>{% t lang "Size" %}</th><th>{% t lang "Your chest" %}</th><th>{% t lang "Shirt length" %}</th></tr>
+      {% for r in chart %}<tr><td>{{ r.size }}</td><td>{{ r.chest_cm }} cm<br>{{ r.chest }} in</td><td>{{ r.length_cm }} cm<br>{{ r.length }} in</td></tr>{% endfor %}</table>
+    </details>{% endif %}
+    <label>{% t lang "Quantity" %}<select name="quantity">{% for q in quantities %}<option>{{ q }}</option>{% endfor %}</select></label>
+    {% include "store/_total.html" %}
+    <button type="submit"{% if not open %} disabled data-closed{% endif %}>{% if open %}{% t lang "Buy now" %}{% else %}{% t lang "Opening soon" %}{% endif %}</button>
+    <button type="submit" class="second" formaction="{{ base }}/cart/change/{{ qs }}">{% t lang "Add to cart" %}</button>
+    <p class="small">{% t lang "You pay on Stripe. Pictures are previews. Some countries charge import duty or tax on delivery." %}</p>
+  </form>
+</div>
+<script>{% include "store/_quote.js" %}</script>
+{% endblock %}

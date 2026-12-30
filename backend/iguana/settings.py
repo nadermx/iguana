@@ -56,6 +56,12 @@ GOOGLE_ADS_ID = getattr(config, 'GOOGLE_ADS_ID', 'AW-18621389344')
 GOOGLE_ADS_PURCHASE_LABEL = getattr(config, 'GOOGLE_ADS_PURCHASE_LABEL', 'aQ0mCKXjvscdEKC0r69F')        # Compra
 GOOGLE_ADS_RESERVATION_LABEL = getattr(config, 'GOOGLE_ADS_RESERVATION_LABEL', '5DdDCKjjvscdEKC0r69F')  # Reservar cita
 
+# store.iguanacomedy.com (backend/store): merch made to order by Printful. Without a token the pages show but sell nothing.
+STORE_URL = getattr(config, 'STORE_URL', 'https://store.iguanacomedy.com').rstrip('/')
+PRINTFUL_API_TOKEN = getattr(config, 'PRINTFUL_API_TOKEN', '')
+STORE_REPLY_TO = getattr(config, 'STORE_REPLY_TO', 'hello@iguanacomedy.com')
+STORE_ALERT_EMAILS = getattr(config, 'STORE_ALERT_EMAILS', ['john@iguanacomedy.com'])
+
 # DB-IP City Lite (.mmdb) for contact and order locations; see crm/geo.py. Blank or missing file = no lookups.
 GEOIP_DB = getattr(config, 'GEOIP_DB', '')
 # /drop/ (api/drop_views.py): an upload-only page for the owner's business documents. No PIN, no page.
@@ -88,6 +94,7 @@ INSTALLED_APPS = [
     'api',
     'pos',
     'assistant',
+    'store',
 ]
 
 MIDDLEWARE = [
@@ -158,7 +165,7 @@ EMAIL_PORT = getattr(config, 'EMAIL_PORT', 25)
 
 # Behind nginx with TLS terminated there
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-CSRF_TRUSTED_ORIGINS = [BACKEND_URL] + SITE_URLS
+CSRF_TRUSTED_ORIGINS = [BACKEND_URL, STORE_URL] + SITE_URLS
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

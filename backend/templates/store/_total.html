@@ -1,0 +1,9 @@
+{% load showtime %}<label>{% t lang "Ship to" %}
+  <select name="country" autocomplete="shipping country">{% for c in countries %}<option value="{{ c.0 }}"{% if c.0 == country %} selected{% endif %}>{{ c.1 }}</option>{% endfor %}</select>
+</label>
+<table aria-live="polite">
+  <tr><td>{% t lang "Price" %}</td><td id="qPrice">...</td></tr>
+  <tr><td>{% t lang "Shipping" %}</td><td id="qShipping">...</td></tr>
+  <tr class="total"><td>{% t lang "Total" %}</td><td id="qTotal">...</td></tr>
+</table>
+<p class="small">{% t lang "Stickers ship free with a shirt or a hat." %}</p>

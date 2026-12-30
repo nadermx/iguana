@@ -5,7 +5,7 @@
  * night it changes and a deploy is the wrong thing to need at 9pm.
  */
 
-export type MenuItem = { id: string; name: string; description: string; priceCents: number; currency: string };
+export type MenuItem = { id: string; name: string; description: string; imageUrl?: string | null; priceCents: number; currency: string };
 export type MenuCategory = { id: string; name: string; items: MenuItem[] };
 export type Menu = { maxTable: number; categories: MenuCategory[] };
 

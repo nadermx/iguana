@@ -1,0 +1,42 @@
+{% load static showtime %}<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% t lang "Iguana Comedy Store" %}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{% t lang "Shirts, hats and stickers from the comedy club in Playa del Carmen. Made to order, shipped worldwide." %}{% endblock %}">
+  {% if noindex %}<meta name="robots" content="noindex">{% else %}<link rel="canonical" href="{{ store_url }}{{ path }}{{ qs }}">
+  <link rel="alternate" hreflang="en" href="{{ store_url }}{{ path }}?lang=en">
+  <link rel="alternate" hreflang="es" href="{{ store_url }}{{ path }}?lang=es">{% endif %}
+  <meta property="og:site_name" content="Iguana Comedy">
+  <meta property="og:title" content="{% block og_title %}{% t lang "Iguana Comedy Store" %}{% endblock %}">
+  <meta property="og:url" content="{{ store_url }}{{ path }}{{ qs }}">
+  <meta property="og:image" content="{{ store_url }}/static/store/img/{% block og_image %}tee-laugh-yellow{% endblock %}.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/webp" href="https://iguanacomedy.com/media/favicon.webp">
+  <link rel="preload" href="{% static 'fonts/bebas-neue-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face { font-family: "Bebas Neue"; src: url("{% static 'fonts/bebas-neue-latin-400-normal.woff2' %}") format("woff2"); font-display: block; }
+    @font-face { font-family: "DM Sans"; src: url("{% static 'fonts/dm-sans-latin-wght-normal.woff2' %}") format("woff2"); font-weight: 100 1000; font-display: swap; }
+  </style>
+  <link rel="stylesheet" href="{% static 'store/store.css' %}?v=1">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<header>
+  <a class="brand" href="{{ base }}/{{ qs }}">Iguana Comedy <span>{% t lang "Store" %}</span></a>
+  <nav>
+    <a href="{{ site_url }}/{{ lang }}/">{% t lang "Shows and tickets" %}</a>
+    <a href="{{ base }}{{ path }}?lang={{ other }}" hreflang="{{ other }}" lang="{{ other }}">{% if other == 'es' %}Español{% else %}English{% endif %}</a>
+    <a href="{{ base }}/cart/{{ qs }}">{% t lang "Cart" %}{% if cart_count %} ({{ cart_count }}){% endif %}</a>
+  </nav>
+</header>
+{% if not open %}<p class="soon">{% t lang "The store opens soon. You can look around, but nothing is on sale yet." %}</p>{% endif %}
+<main>{% block content %}{% endblock %}</main>
+<footer>
+  <a href="{{ base }}/help/{{ qs }}">{% t lang "Shipping and returns" %}</a>
+  <a href="mailto:{{ reply_to }}">{{ reply_to }}</a>
+  <a href="{{ site_url }}/{{ lang }}/">iguanacomedy.com</a>
+</footer>
+</body>
+</html>

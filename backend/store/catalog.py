@@ -1,0 +1,121 @@
+"""What store.iguanacomedy.com sells: prices, Printful variants and print files, in one table.
+
+Costs are Printful's own prices, asked for on 2026-12-30: printed tee 11.92, 5.95 more with a printed back, 1.49 more
+stitched, 2.00 more for each size from 2XL up; hat 18.25; stickers 2.34 to 2.74. `store.tests` fails if anything
+would sell for less than its margin floor. The buyer pays shipping at Printful's price, except that stickers ride
+free with a shirt or a hat.
+
+Mexico pays in pesos, everybody else in US dollars. Print files come from scripts/store-art.py. Printful caches a file
+by its address, so changed art gets a new name.
+"""
+from decimal import ROUND_CEILING, Decimal as D
+
+MAX_QTY = 5
+MAX_LINES = 10          # different items in one cart
+MXN_PER_USD = D('20')   # the market rate was 19.92 on 2026-12-30; prices are then rounded up to 10 pesos
+
+# Bella + Canvas 3001, Printful's own chart: (body chest from, to, shirt length) in inches.
+TEE_SIZES = {'XS': (31, 34, 27), 'S': (34, 37, 28), 'M': (38, 41, 29), 'L': (42, 45, 30), 'XL': (46, 49, 31),
+             '2XL': (50, 53, 32), '3XL': (54, 57, 33), '4XL': (58, 61, 34)}
+_BLACK = {'XS': 9527, 'S': 4016, 'M': 4017, 'L': 4018, 'XL': 4019, '2XL': 4020, '3XL': 5295, '4XL': 5310}
+_WHITE = {'XS': 9526, 'S': 4011, 'M': 4012, 'L': 4013, 'XL': 4014, '2XL': 4015, '3XL': 5294, '4XL': 5309}
+_YELLOW = {'XS': 9560, 'S': 4181, 'M': 4182, 'L': 4183, 'XL': 4184, '2XL': 4185, '3XL': 5308, '4XL': 5323}
+_BIG = {'2XL': D('2'), '3XL': D('4'), '4XL': D('6')}
+_THREADS = ['#FFFFFF', '#000000', '#01784E', '#E25C27']
+
+
+def _tee(slug, name, colour, variants, price, cost, spec, files, options=()):
+    return {
+        'slug': slug, 'kind': 'tee', 'name': name, 'colour': colour, 'price': D(price), 'extra': _BIG, 'chart': TEE_SIZES,
+        'variants': variants, 'cost': {size: D(cost) + _BIG.get(size, D(0)) for size in variants}, 'floor': D('6'),
+        'spec': [*spec, 'Soft cotton, regular unisex fit', 'Made to order'], 'files': files, 'options': list(options),
+    }
+
+
+def _laugh(colour_slug, colour, variants, front):
+    return _tee(f'tee-laugh-{colour_slug}', 'I Guana Laugh Tee', colour, variants, '29', '17.87',
+                [front, 'I Guana Laugh and iguanacomedy.com on the back'],
+                [{'type': 'front', 'art': f'{colour_slug}-front'}, {'type': 'back', 'art': f'{colour_slug}-back'}])
+
+
+def _stitched(colour_slug, colour, variants):
+    return _tee(f'tee-stitched-{colour_slug}', 'Stitched Iguana Tee', colour, variants, '26', '13.41',
+                ['The iguana and iguanacomedy.com embroidered on the chest, like a polo logo', 'Nothing on the back'],
+                [{'type': 'embroidery_chest_left', 'art': f'stitch-on-{colour_slug}'}],
+                [{'id': 'embroidery_type', 'value': 'flat'}, {'id': 'thread_colors_chest_left', 'value': _THREADS}])
+
+
+def _sticker(slug, name):
+    return {
+        'slug': f'sticker-{slug}', 'kind': 'sticker', 'name': name, 'colour': '', 'price': D('5'), 'floor': D('1.50'),
+        'variants': {'3 in': 10163, '4 in': 10164, '5.5 in': 10165},
+        'cost': {'3 in': D('2.34'), '4 in': D('2.54'), '5.5 in': D('2.74')},
+        'extra': {'4 in': D('1'), '5.5 in': D('2')}, 'chart': None,
+        'spec': ['Vinyl, cut to shape with a white border', "The size is the sticker's longest side", 'Made to order'],
+        'files': [{'type': 'default', 'art': f'sticker-{slug}'}], 'options': [],
+    }
+
+
+PRODUCTS = {p['slug']: p for p in [
+    _laugh('yellow', 'Yellow', _YELLOW, 'The iguana at the microphone on the front'),
+    _laugh('black', 'Black', _BLACK, 'The iguana in a pocket on the front'),
+    _laugh('white', 'White', _WHITE, 'The Iguana Comedy logo on the front'),
+    {
+        'slug': 'hat', 'kind': 'hat', 'name': 'Iguana Trucker Hat', 'colour': 'Black / White', 'price': D('32'),
+        'variants': {'One size': 11420}, 'cost': {'One size': D('18.25')}, 'extra': {}, 'floor': D('6'), 'chart': None,
+        'not_to': ('UA',),
+        'spec': ['Richardson 112, the classic trucker', 'The iguana and iguanacomedy.com embroidered on the front',
+                 'Adjustable snapback, one size fits most', 'Made to order'],
+        'files': [{'type': 'embroidery_front_large', 'art': 'hat'}],
+        'options': [{'id': 'embroidery_type', 'value': 'flat'}, {'id': 'thread_colors_front_large', 'value': _THREADS}],
+    },
+    _tee('tee-pocket-black', 'Pocket Iguana Tee', 'Black', _BLACK, '24', '11.92',
+         ['The iguana in a pocket and iguanacomedy.com on the front', 'Nothing on the back'],
+         [{'type': 'front', 'art': 'black-simple'}]),
+    _tee('tee-logo-white', 'Iguana Logo Tee', 'White', _WHITE, '24', '11.92',
+         ['The Iguana Comedy logo and iguanacomedy.com on the front', 'Nothing on the back'],
+         [{'type': 'front', 'art': 'white-simple'}]),
+    _stitched('black', 'Black', _BLACK),
+    _stitched('white', 'White', _WHITE),
+    _sticker('pocket', 'Pocket Iguana Sticker'),
+    _sticker('logo', 'Iguana Logo Sticker'),
+    _sticker('laugh', 'I Guana Laugh Sticker'),
+]}
+# Pictures: static/store/img/<slug>.jpg, <slug>-2.jpg ... (scripts/store-mockups.py). The first is the main one.
+PICTURES = {'tee-laugh-yellow': 2, 'tee-laugh-black': 2, 'tee-laugh-white': 2}
+
+EU = frozenset('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split())
+# Printful bills us VAT there, so every price is higher (measured for the Yout store on 2026-12-30).
+_ADD = {'EU': {'tee': D('4'), 'hat': D('2'), 'sticker': D('1')},
+        'GB': {'tee': D('7'), 'hat': D('2'), 'sticker': D('1')},
+        'NO': {'tee': D('6'), 'hat': D('4'), 'sticker': D('1')}}
+
+
+def pictures(product):
+    slug = product['slug']
+    return [f'store/img/{slug}{"" if n == 0 else f"-{n + 1}"}.jpg' for n in range(PICTURES.get(slug, 1))]
+
+
+def currency(country):
+    return 'mxn' if country == 'MX' else 'usd'
+
+
+def local_cents(usd, country, step=1):
+    """A dollar amount as this country is charged: cents, or centavos rounded up to `step` pesos."""
+    if currency(country) == 'usd':
+        return int((D(usd) * 100).to_integral_value())
+    return int((D(usd) * MXN_PER_USD / step).to_integral_value(ROUND_CEILING) * step) * 100
+
+
+def price_cents(product, size, country='US'):
+    add = _ADD.get('EU' if country in EU else country, {}).get(product['kind'], D(0))
+    return local_cents(product['price'] + product['extra'].get(size, D(0)) + add, country, step=10)
+
+
+def ships_to(product, country):
+    return country not in product.get('not_to', ())
+
+
+def get(slug, size):
+    product = PRODUCTS.get(slug)
+    return product if product and size in product['variants'] else None

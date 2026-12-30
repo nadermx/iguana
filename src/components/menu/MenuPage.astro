@@ -6,6 +6,7 @@ import { site } from "../../content/site";
 import type { Locale } from "../../i18n/locale";
 import { localizePath } from "../../i18n/routes";
 import { formatMenuPrice, loadMenu } from "../../lib/menu";
+import { sizedImage } from "../../lib/sized-image";
 import { getKintanaEnv, hasKintanaCredentials } from "../../lib/kintana-env";
 
 interface Props {
@@ -41,6 +42,8 @@ const copy = {
     raiseHand: "Raise your hand and a waiter will come to take your order.",
     shows: "See what is on",
     directions: "Directions",
+    enlarge: (name: string) => `See a larger photo: ${name}`,
+    close: "Close",
   },
   es: {
     eyebrow: "En la barra",
@@ -55,6 +58,8 @@ const copy = {
     raiseHand: "Levanta la mano y un mesero viene a tomar tu orden.",
     shows: "Ver la cartelera",
     directions: "Cómo llegar",
+    enlarge: (name: string) => `Ver la foto más grande: ${name}`,
+    close: "Cerrar",
   },
 }[locale];
 
@@ -108,8 +113,19 @@ const orderHref = `/${locale}/menu/show/`;
                 <h2 class="text-xs font-semibold uppercase tracking-[0.42em] text-neutral-500">{category.name}</h2>
                 <ul class="divide-y divide-black/10 border-y border-black/10">
                   {category.items.map((item) => (
-                    <li class="flex items-baseline justify-between gap-6 py-3 text-left">
-                      <div class="min-w-0">
+                    <li class:list={["flex justify-between gap-4 py-3 text-left", item.imageUrl ? "items-center" : "items-baseline"]}>
+                      {/* A plain link to the large photo, so it still opens without JavaScript. */}
+                      {item.imageUrl ? (
+                        <a
+                          href={sizedImage(item.imageUrl, 1280)}
+                          data-menu-photo={item.name}
+                          aria-label={copy.enlarge(item.name)}
+                          class="shrink-0 overflow-hidden rounded-2xl"
+                        >
+                          <img src={sizedImage(item.imageUrl, 320)} alt="" width="72" height="72" loading="lazy" class="size-[72px] object-cover" />
+                        </a>
+                      ) : null}
+                      <div class="min-w-0 flex-1">
                         <p class="font-semibold text-neutral-950">{item.name}</p>
                         {item.description ? <p class="text-sm text-neutral-600">{item.description}</p> : null}
                       </div>
@@ -132,6 +148,34 @@ const orderHref = `/${locale}/menu/show/`;
         </>
       )
     }
+
+    <dialog
+      id="menu-photo"
+      class="m-auto max-h-[92vh] w-[min(92vw,56rem)] overflow-hidden rounded-3xl bg-neutral-950 p-0 text-white backdrop:bg-black/80"
+    >
+      <img alt="" class="block max-h-[78vh] w-full object-contain" />
+      <div class="flex items-center justify-between gap-4 px-5 py-3">
+        <p class="font-semibold"></p>
+        <button type="button" class="min-h-11 rounded-full border border-white/40 px-5 text-sm font-semibold">{copy.close}</button>
+      </div>
+    </dialog>
+    <script>
+      const dialog = document.querySelector<HTMLDialogElement>("#menu-photo");
+      const photo = dialog?.querySelector("img");
+      const caption = dialog?.querySelector("p");
+      document.querySelectorAll<HTMLAnchorElement>("a[data-menu-photo]").forEach((link) =>
+        link.addEventListener("click", (event) => {
+          if (!dialog?.showModal || !photo || !caption) return;
+          event.preventDefault();
+          photo.src = link.href;
+          photo.alt = caption.textContent = link.dataset.menuPhoto ?? "";
+          dialog.showModal();
+        }),
+      );
+      // The button, the photo and the dark area around it all close it; Escape does so by itself.
+      dialog?.addEventListener("click", () => dialog.close());
+      dialog?.addEventListener("close", () => photo?.removeAttribute("src"));
+    </script>
 
     <MenuFeedback locale={locale} table={table} />
 

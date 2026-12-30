@@ -338,6 +338,39 @@ server {
 {% endif %}
 {% endfor %}
 
+# ---- store.{{ site_domain }}: the merch store (backend/store), whose pages live under /store/ in Django ----
+{% macro store_locations() %}
+    client_max_body_size 1m;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+{{ outage_pages() }}
+    {# Pictures and print files; Printful fetches the art from here. Changed art gets a new name. #}
+    location ^~ /static/ { alias {{ app_dir }}/backend/staticfiles/; expires 7d; }
+    location / {
+        proxy_pass http://iguana_api/store/;
+        include /etc/nginx/iguana_proxy_params;
+    }
+{% endmacro %}
+{% set store_domain = 'store.' + site_domain %}
+server {
+    listen 80;
+    listen [::]:80;
+    server_name {{ store_domain }};
+    location ^~ /.well-known/acme-challenge/ { root /var/www/letsencrypt; }
+{% if store_domain in tls_ok %}
+    location / { return 301 https://{{ store_domain }}$request_uri; }
+{% else %}
+{{ store_locations() }}
+{% endif %}
+}
+{% if store_domain in tls_ok %}
+server {
+    server_name {{ store_domain }};
+{{ tls(store_domain) }}
+{{ store_locations() }}
+}
+{% endif %}
+
 # ---- {{ mail_domain }} (certificate for SMTP STARTTLS only) ----
 server {
     listen 80;

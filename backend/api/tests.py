@@ -713,11 +713,11 @@ class TranslationTests(TestCase):
 
         root = pathlib.Path(__file__).resolve().parent.parent
         patterns = [
-            (('api', 'sales', 'crm'), '*.py', r"\btr\(\s*\w+\s*,\s*'((?:[^'\\]|\\.)+)'"),
+            (('api', 'sales', 'crm', 'store'), '*.py', r"\btr\(\s*\w+\s*,\s*'((?:[^'\\]|\\.)+)'"),
             (('api', 'sales'), '*.py', r"CheckoutError\(\s*'((?:[^'\\]|\\.)+)'"),
             (('api',), '*.py', r"\berror\(\s*'((?:[^'\\]|\\.)+)'"),
-            (('templates/embed', 'templates/email'), '*.html', r'\{% t \w+ "([^"]+)"'),
-            (('templates/embed', 'templates/email'), '*.html', r"\{% t \w+ '([^']+)'"),
+            (('templates/embed', 'templates/email', 'templates/store'), '*.html', r'\{% t \w+ "([^"]+)"'),
+            (('templates/embed', 'templates/email', 'templates/store'), '*.html', r"\{% t \w+ '([^']+)'"),
         ]
         found = set(CHECKOUT_JS_STRINGS)
         for folders, glob, pattern in patterns:

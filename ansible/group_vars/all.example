@@ -22,6 +22,7 @@ cert_sets:
   - {name: iguanacomedy.mx, domains: [iguanacomedy.mx, www.iguanacomedy.mx]}
   - {name: api.iguanacomedy.mx, domains: [api.iguanacomedy.mx]}
   - {name: mail.iguanacomedy.mx, domains: [mail.iguanacomedy.mx]}
+  - {name: store.iguanacomedy.com, domains: [store.iguanacomedy.com]}
 server_ipv4: 38.86.78.36
 server_ipv6: "2001:550:2:dd::f9:68"
 certbot_email: hello@iguanacomedy.com

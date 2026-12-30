@@ -1,0 +1,14 @@
+{% extends "store/base.html" %}{% load showtime %}
+{% block content %}<div class="narrow">
+  {% if order.status == 'new' %}<h1>{% t lang "Waiting for your payment" %}</h1><p>{% t lang "If you just paid, refresh this page in a minute." %}</p>
+  {% elif order.status == 'refunded' %}<h1>{% t lang "This order was refunded" %}</h1>
+  {% elif order.status == 'shipped' %}<h1>{% t lang "Your order has shipped" %}</h1>
+  {% else %}<h1>{% t lang "Thanks, your order is in" %}</h1><p>{% t lang "We are making it now, which takes 2 to 5 business days. We will email you when it ships." %}</p>{% endif %}
+  {% for p in order.tracking %}{% if p.number %}<p>{% t lang "Tracking" %}: {% if p.url %}<a href="{{ p.url }}">{{ p.number }}</a>{% else %}{{ p.number }}{% endif %}</p>{% endif %}{% endfor %}
+  <table>
+    {% for l in lines %}<tr><td>{{ l.quantity }} x {% t lang l.item.name %}{% if l.item.colour %}, {% t lang l.item.colour %}{% endif %}, {% t lang l.size %}</td><td>{{ l.cents|money:order.currency }}</td></tr>{% endfor %}
+    <tr><td>{% t lang "Shipping" %}</td><td>{{ order.shipping_cents|money:order.currency }}</td></tr>
+    <tr class="total"><td>{% t lang "Total" %}</td><td>{{ order.total_cents|money:order.currency }}</td></tr>
+  </table>
+  <p>{% t lang "Order number" %}: {{ order.number }}<br>{% t lang "Questions? Write to {0}." reply_to %}</p>
+</div>{% endblock %}

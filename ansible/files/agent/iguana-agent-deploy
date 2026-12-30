@@ -100,7 +100,7 @@ if [ "$skip_tests" = 0 ]; then
   as_app "$WORK/venv/bin/pip" install --quiet --disable-pip-version-check -r "$SRC/backend/requirements.txt"
   install -o iguana -g iguana -m 0600 "$TEST_CONFIG" "$SRC/backend/config.py"
   log "backend tests"
-  ( cd "$SRC/backend" && as_app nice timeout 30m "$WORK/venv/bin/python" manage.py test api crm pos assistant --noinput ) \
+  ( cd "$SRC/backend" && as_app nice timeout 30m "$WORK/venv/bin/python" manage.py test api crm pos assistant store --noinput ) \
     || die "backend tests failed; nothing was deployed"
   ( cd "$SRC/backend" && as_app "$WORK/venv/bin/python" manage.py makemigrations --check --dry-run >/dev/null ) \
     || die "a model changed without a migration (run makemigrations and commit it); nothing was deployed"

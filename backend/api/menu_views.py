@@ -22,6 +22,7 @@ from sales.models import TableOrder, TableOrderItem
 from sales.services import format_money
 
 from .auth import api_view
+from .serializers import media
 
 # The room's tables. A QR is printed once and stuck to a table, so this is a fixed range rather than a count of
 # rows in a table nobody maintains: table 7's code has to keep working whether or not anyone has told us it exists.
@@ -50,6 +51,7 @@ def menu(request):
                         'id': item.id,
                         'name': item.label(lang),
                         'description': item.details(lang),
+                        'imageUrl': media(item.image_url),
                         'priceCents': item.price_cents,
                         'currency': item.currency.upper(),
                     }

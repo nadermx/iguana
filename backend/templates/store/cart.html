@@ -1,0 +1,29 @@
+{% extends "store/base.html" %}{% load static showtime %}
+{% block title %}{% t lang "Cart" %} · Iguana Comedy{% endblock %}
+{% block content %}
+<h1>{% t lang "Cart" %}</h1>
+{% if error %}<p class="error" role="alert">{% t lang "Checkout did not open. Nothing was charged. Please try again." %}</p>{% endif %}
+{% if not lines %}<p>{% t lang "Your cart is empty." %}</p>{% else %}
+<div class="product">
+  <div>{% for l in lines %}
+    <form class="line" method="post" action="{{ base }}/cart/change/{{ qs }}">
+      {% csrf_token %}<input type="hidden" name="product" value="{{ l.product.slug }}"><input type="hidden" name="size" value="{{ l.size }}"><input type="hidden" name="set" value="1">
+      <a href="{{ base }}/p/{{ l.product.slug }}/{{ qs }}"><img src="{% static l.product.pictures.0 %}" alt="" width="88" height="88"></a>
+      <div><b>{% t lang l.product.name %}</b><br><span class="meta">{% if l.product.colour %}{% t lang l.product.colour %}, {% endif %}{% t lang l.size %}</span></div>
+      <select name="quantity" aria-label="{% t lang "Quantity" %}" onchange="this.form.submit()">{% for q in quantities %}<option{% if q == l.quantity %} selected{% endif %}>{{ q }}</option>{% endfor %}</select>
+      <b class="each">{{ l.cents|money:currency }}</b>
+      <button class="link" name="quantity" value="0">{% t lang "Remove" %}</button>
+    </form>{% endfor %}
+  </div>
+  <form method="post" action="{{ base }}/buy/{{ qs }}" id="buy" data-quote="{{ base }}/quote/" data-later="{% t lang "Shown at checkout" %}">
+    {% csrf_token %}<input type="hidden" name="cart" value="1">
+    {% include "store/_total.html" %}
+    <button type="submit"{% if not open %} disabled data-closed{% endif %}>{% if open %}{% t lang "Go to payment" %}{% else %}{% t lang "Opening soon" %}{% endif %}</button>
+    <p class="small">{% t lang "You pay on Stripe. Pictures are previews. Some countries charge import duty or tax on delivery." %}</p>
+  </form>
+</div>
+<script>{% include "store/_quote.js" %}</script>
+{% endif %}
+<h2>{% t lang "Add something else" %}</h2>
+<div class="grid">{% for p in more %}{% include "store/_card.html" %}{% endfor %}</div>
+{% endblock %}
