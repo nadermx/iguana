@@ -82,7 +82,7 @@ ansible-playbook email_check.yml               # end-to-end mail verification (a
 `README.md` is the public overview; `backend/README.md` and `docs/` are current, except
 `docs/deploy-cloudflare.md` and `docs/deploy-dokploy.md` (earlier hosting) and `docs/kintana-*.md` (SaaS-era notes
 on the contract the backend still mimics). Read the matching `docs/` page before working in that area: `deploy-history`, `mail`, `meta-ads`,
-`tiktok`, `tiktok-ads`, `google-ads`, `google`, `open-mics`, `pos-and-staff-pages`, `comic-and-drop` (also `/videos/` and the AI clips), `chat-agent`, `checkout`, `security`, `backups`, `store`. CLAUDE.md keeps the rules; the pages keep
+`tiktok`, `tiktok-ads`, `google-ads`, `google`, `open-mics`, `pos-and-staff-pages`, `comic-and-drop` (also `/videos/` and the AI clips), `chat-agent`, `checkout`, `security`, `backups`, `store`, `store-mexico` (the Mexican shirt printer). CLAUDE.md keeps the rules; the pages keep
 the history and evidence behind them.
 
 Local pairing: backend on `127.0.0.1:8000`, site on `127.0.0.1:4321` with `.env` / `.dev.vars` setting

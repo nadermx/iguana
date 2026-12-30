@@ -8,7 +8,7 @@ from django.core.mail import send_mail
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from store import orders, printful
+from store import creatuplayera, orders, printful
 from store.models import StoreOrder
 
 
@@ -29,7 +29,7 @@ class Command(BaseCommand):
         for order in StoreOrder.objects.filter(status=StoreOrder.SENT):
             try:
                 orders.refresh(order)
-            except printful.PrintfulError as exc:
+            except (printful.PrintfulError, creatuplayera.CtpError) as exc:
                 self.stderr.write(f'tracking {order.number}: {exc}')
         stuck = list(StoreOrder.objects.filter(alerted=False, status__in=(StoreOrder.PAID, StoreOrder.SENT)).exclude(error=''))
         if stuck and settings.STORE_ALERT_EMAILS:

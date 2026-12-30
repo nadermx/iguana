@@ -39,6 +39,8 @@ SHOW_AD_CAPS = {{ show_ad_caps | default({}) | to_json }}
 # The merch store opens by itself on the first deploy after this token file exists (docs/store.md).
 STORE_URL = 'https://store.{{ site_domain }}'
 PRINTFUL_API_TOKEN = '{{ lookup('file', printful_token_file) if store_open else '' }}'
+CTP_REF_ID = '{{ lookup('file', ctp_dir + '/ref_id') if ctp_on else '' }}'
+CTP_API_KEY = '{{ lookup('file', ctp_dir + '/api_key') if ctp_on else '' }}'
 GEOIP_DB = '{{ geoip_db }}'
 DROP_PIN = '{{ drop_pin }}'
 DROP_DIR = '{{ drop_dir }}'

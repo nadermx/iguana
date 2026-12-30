@@ -14,13 +14,14 @@ from django.core.cache import cache
 from django.http import Http404, HttpResponse, HttpResponseNotFound, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils.safestring import mark_safe
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from crm.geo import client_ip, locate
 from sales.i18n import lang_from_request, normalize, tr
 from sales.services import format_money
 
-from . import catalog, orders
+from . import catalog, creatuplayera, orders
 from .models import StoreOrder
 
 log = logging.getLogger(__name__)
@@ -234,6 +235,24 @@ def order_status(request, token):
     if order.status != StoreOrder.NEW and bought == [(p['slug'], size, q) for p, size, q in cart_lines(request)]:
         with_cart(response, [])
     return response
+
+
+@csrf_exempt
+@require_http_methods(['PUT', 'POST'])
+def ctp_status(request, token, key):
+    """Crea tu Playera reports progress here. The key is only in the order we sent them."""
+    order = StoreOrder.objects.filter(token=token, supplier=StoreOrder.CTP).first()
+    if not order or not creatuplayera.callback_ok(order, key):
+        raise Http404
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        return JsonResponse({'ok': False}, status=400)
+    data = data[0] if isinstance(data, list) and data else data
+    if isinstance(data, dict):
+        log.info('ctp status %s: %s fields=%s', order.number, data.get('status'), sorted(data))  # names only, no buyer data
+        orders.ctp_update(order, data)
+    return JsonResponse({'ok': True})
 
 
 @require_GET

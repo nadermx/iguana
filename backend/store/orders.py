@@ -11,7 +11,7 @@ from django.utils import timezone
 from sales.i18n import tr
 from sales.services import format_money, stripe_client, stripe_enabled
 
-from . import catalog, printful
+from . import catalog, creatuplayera, printful
 from .models import StoreOrder
 
 log = logging.getLogger(__name__)
@@ -31,19 +31,20 @@ def shipping_items(lines):
 
 def priced(lines, country, live=True):
     """{'lines': [cents per line], 'price', 'shipping', 'total', 'currency'} for [(product, size, quantity)]."""
+    local = creatuplayera.can_make(lines, country)
     items = shipping_items(lines)
-    usd = printful.shipping_usd(country, items) if live else printful.fallback_rate(country, sum(q for _, q in items))
+    usd = creatuplayera.SHIPPING_MXN / catalog.MXN_PER_USD if local else printful.shipping_usd(country, items) if live else printful.fallback_rate(country, sum(q for _, q in items))
     each = [catalog.price_cents(product, size, country) * quantity for product, size, quantity in lines]
     shipping = catalog.local_cents(usd, country)
     return {'lines': each, 'price': sum(each), 'shipping': shipping, 'total': sum(each) + shipping,
-            'currency': catalog.currency(country)}
+            'currency': catalog.currency(country), 'supplier': StoreOrder.CTP if local else StoreOrder.PRINTFUL}
 
 
 def open_checkout(lines, country, lang, root, cancel):
     """Create the order and its Stripe Checkout page; returns the address to send the buyer to."""
     money = priced(lines, country)
     order = StoreOrder(
-        country=country, lang=lang, currency=money['currency'], shipping_cents=money['shipping'], total_cents=money['total'],
+        supplier=money['supplier'], country=country, lang=lang, currency=money['currency'], shipping_cents=money['shipping'], total_cents=money['total'],
         lines=[{'product': p['slug'], 'size': size, 'quantity': q, 'unit_cents': catalog.price_cents(p, size, country)}
                for p, size, q in lines])
     meta = {'purpose': PURPOSE, 'order': order.token}
@@ -143,13 +144,17 @@ def send_to_printful(order):
     try:
         if refunded(order):
             return False
-        remote = printful.submit(order)
-    except (printful.PrintfulError, stripe.StripeError, KeyError) as exc:
+        if order.supplier == StoreOrder.CTP:
+            remote = {'id': creatuplayera.submit(order)}
+        else:
+            remote = printful.submit(order)
+    except (printful.PrintfulError, creatuplayera.CtpError, stripe.StripeError, KeyError) as exc:
         order.error = f'{type(exc).__name__}: {exc}'[:500]
         order.save(update_fields=['error', 'updated_at'])
         return False
     order.printful_id = str(remote['id'])
-    order.printful_cost_usd = Decimal(str((remote.get('costs') or {}).get('total') or 0))
+    if order.supplier == StoreOrder.PRINTFUL:
+        order.printful_cost = Decimal(str((remote.get('costs') or {}).get('total') or 0))
     order.status, order.error, order.alerted = StoreOrder.SENT, '', False
     order.save()
     return True
@@ -157,6 +162,10 @@ def send_to_printful(order):
 
 def refresh(order):
     """Pick up parcels. A shirt and a hat can leave from different places, so each new parcel is one email."""
+    if order.supplier == StoreOrder.CTP:
+        if order.printful_id:  # unknown after a lost answer, until their first status call brings it
+            ctp_update(order, creatuplayera.status(order))
+        return
     remote = printful.call('GET', f'orders/{order.printful_id}')
     known = {parcel['id'] for parcel in order.tracking}
     fresh = [{'id': p['id'], 'number': str(p.get('tracking_number') or '')[:80], 'url': str(p.get('tracking_url') or '')[:300]}
@@ -173,3 +182,32 @@ def refresh(order):
         links = [' '.join(part for part in (p['number'], p['url']) if part) for p in fresh]
         mail(order, 'Your order has shipped', 'A parcel from your order is on its way.',
              [f'{tr(order.lang, "Tracking")}: {link}' for link in links if link])
+
+
+def ctp_update(order, data):
+    """A status Crea tu Playera sent us. They repeat calls, so the same one twice changes nothing and mails nothing."""
+    try:
+        status = int(data.get('status'))
+    except (TypeError, ValueError):
+        return
+    with transaction.atomic():
+        order = StoreOrder.objects.select_for_update().get(pk=order.pk)
+        if order.status not in (StoreOrder.PAID, StoreOrder.SENT):
+            return
+        order.status = StoreOrder.SENT  # they have it, even if their answer to our order was lost
+        order.printful_id = order.printful_id or str(data.get('id') or '')[:30]
+        order.error = ''
+        shipped = status in creatuplayera.SENT
+        if shipped:
+            link = str(data.get('shipping_tracking_url') or '')
+            order.tracking = [{'id': 'ctp', 'number': str(data.get('shipping_tracking') or '')[:80],
+                               'url': link[:300] if link.startswith('https://') else ''}]
+            order.status = StoreOrder.SHIPPED
+        elif status in creatuplayera.HELD or status == creatuplayera.CANCELLED:
+            order.error = f'Crea tu Playera says {status}: {str(data.get("status_name") or data.get("error_message") or "")[:300]}'
+        order.save()
+    if shipped:
+        parcel = order.tracking[0]
+        link = ' '.join(part for part in (parcel['number'], parcel['url']) if part)
+        mail(order, 'Your order has shipped', 'A parcel from your order is on its way.',
+             [f'{tr(order.lang, "Tracking")}: {link}'] if link else [])

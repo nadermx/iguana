@@ -59,6 +59,9 @@ GOOGLE_ADS_RESERVATION_LABEL = getattr(config, 'GOOGLE_ADS_RESERVATION_LABEL', '
 # store.iguanacomedy.com (backend/store): merch made to order by Printful. Without a token the pages show but sell nothing.
 STORE_URL = getattr(config, 'STORE_URL', 'https://store.iguanacomedy.com').rstrip('/')
 PRINTFUL_API_TOKEN = getattr(config, 'PRINTFUL_API_TOKEN', '')
+# Crea tu Playera prints the shirts that ship inside Mexico (store/creatuplayera.py). Empty: Printful makes everything.
+CTP_REF_ID = getattr(config, 'CTP_REF_ID', '')
+CTP_API_KEY = getattr(config, 'CTP_API_KEY', '')
 STORE_REPLY_TO = getattr(config, 'STORE_REPLY_TO', 'hello@iguanacomedy.com')
 STORE_ALERT_EMAILS = getattr(config, 'STORE_ALERT_EMAILS', ['john@iguanacomedy.com'])
 

@@ -21,6 +21,9 @@
     # The merch store sells nothing until Iguana's own Printful token is here (docs/store.md).
     printful_token_file: "{{ lookup('env', 'HOME') }}/.credentials/printful/iguanacomedy/api_token"
     store_open: "{{ printful_token_file is file }}"
+    # Both files (ref_id, api_key) switch Mexican shirt orders to Crea tu Playera (docs/store-mexico.md).
+    ctp_dir: "{{ lookup('env', 'HOME') }}/.credentials/creatuplayera/iguanacomedy"
+    ctp_on: "{{ (ctp_dir + '/ref_id') is file and (ctp_dir + '/api_key') is file }}"
   tasks:
     # ---------------------------------------------------------------- system
     - name: Install system packages
