@@ -33,6 +33,13 @@ every page is `noindex`. The site's Merch / Tienda links in the header, mobile m
 - A payment refunded before it was sent is not made. After that, cancel it at Printful too while it is still pending there.
 - Orders are in the admin under Store. They are not in `/revenue/` or `/stats/`, which count tickets.
 
+## In the emails
+
+`store/promo.py` puts a merch block (three pictures and a button) above the footer of every marketing mail, so the weekly
+newsletter, a hand-written one and the morning-after note all carry it, a line in the booking confirmation and in the day-of
+reminder, and a card on the order page. It appears by
+itself when the store opens and never before. Links carry `ref=mail`, `booking`, `remind` or `thanks`, readable in the nginx log only.
+
 ## Prices
 
 Costs asked of Printful on 2026-12-30 (USD): printed tee 11.92, printed back 5.95 more, stitched tee 13.41, 2.00 more per

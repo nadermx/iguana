@@ -41,9 +41,13 @@ def reader_language(contact):
 
 
 def with_footer(body, email, lang):
-    """Every marketing message ends the same way: why they got it, and how to stop it."""
+    """Every marketing message ends the same way: the merch, why they got it, and how to stop it."""
+    from store import promo
+
+    merch = promo.lines(lang)
     return '\n\n'.join([
         body.rstrip(),
+        *(['\n'.join(merch)] if merch else []),
         '-- ',
         tr(lang, 'You are receiving this because you signed up at iguanacomedy.com.'),
         tr(lang, 'Unsubscribe: {0}', unsubscribe_url(email)),

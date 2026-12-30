@@ -777,7 +777,11 @@ ES = {
     # The merch store (backend/store)
     'Iguana Comedy Store': 'Tienda de Iguana Comedy',
     'Store': 'Tienda',
-    'Wear the iguana': 'Ponte la iguana',
+    'Wear the iguana': 'Ponte la iguana', 'Shop the merch': 'Ver la tienda',
+    'Wear the iguana: shirts, hats, beer glasses and mugs from the club, shipped to you:':
+        'Ponte la iguana: playeras, gorras, vasos cerveceros y tazas del club, con envío a tu casa:',
+    'Shirts, hats, beer glasses and mugs from the club, shipped to you.':
+        'Playeras, gorras, vasos cerveceros y tazas del club, con envío a tu casa.',
     'Shirts': 'Playeras', 'Hats': 'Gorras', 'Beer glasses and mugs': 'Vasos cerveceros y tazas', 'Stickers': 'Stickers',
     'My First Open Mic Tee': 'Playera My First Open Mic (en inglés)', 'Mi primer open mic Tee': 'Playera Mi primer open mic',
     'Caribbean Sunset Tee': 'Playera Atardecer caribeño', 'Lotería Iguana Tee': 'Playera Lotería La Iguana',

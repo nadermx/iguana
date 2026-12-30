@@ -129,6 +129,14 @@
           <li><a href="{{ s.url }}">{{ s.name }}, {{ s.when }}{% if s.price %} · {{ s.price }}{% endif %} →</a></li>{% endfor %}
         </ul></div>
     {% endif %}
+    {% if merch %}
+      <section class="card invite">
+        <h2>{% t lang "Wear the iguana" %}</h2>
+        <p class="muted">{% t lang "Shirts, hats, beer glasses and mugs from the club, shipped to you." %}</p>
+        <div style="display:flex;gap:10px;margin:12px 0">{% for item in merch.items %}<a href="{{ item.url }}" style="flex:1;min-width:0"><img src="{{ item.image }}" alt="{{ item.name }}" width="600" height="600" loading="lazy" style="display:block;width:100%;height:auto;border-radius:10px"></a>{% endfor %}</div>
+        <div class="invite-actions"><a class="btn ghost" href="{{ merch.url }}">{% t lang "Shop the merch" %}</a></div>
+      </section>
+    {% endif %}
   {% endif %}
   {% if site_url %}<a class="btn" href="{{ site_url }}/{{ lang }}/">{% t lang "Back to Iguana Comedy" %}</a>{% endif %}
 </div>

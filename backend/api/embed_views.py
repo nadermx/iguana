@@ -21,6 +21,7 @@ from crm.unsubscribe import email_from_token, resume_marketing, stop_marketing
 from sales.ad_reporting import report_checkout_engaged, report_payment_info_added
 from sales.sharing import (cancel_line, is_open_mic, offer_heading, open_mic_offer, paid_show_offers, share_is_free,
                            share_message, share_url, show_up_line, whatsapp_url)
+from store import promo
 from sales.i18n import lang_from_request, normalize, tr
 from sales.google_ads import conversion as google_conversion
 from sales.links import order_url
@@ -316,6 +317,8 @@ def order_page(request, token):
         'paid_shows_heading': offer_heading(order, offers) if offers else '',
         # A paid booking hears about the free open mic too (owner, 2026-12-13), ref=mic-thanks.
         'open_mic': open_mic,
+        # The merch, on a completed booking, once the store is open (owner, 2026-12-30).
+        'merch': promo.block(lang, 'thanks') if order.status == Order.COMPLETED else None,
         # Reservations run past the room on open mic nights, so the booking is a place in the queue (owner,
         # 2026-11-30): say so where they look right after booking.
         'show_up': show_up_line(lang, order.event) if is_open_mic(order.event) else '',

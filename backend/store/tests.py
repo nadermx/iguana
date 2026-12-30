@@ -72,6 +72,53 @@ class CatalogTests(TestCase):
                          (2900, 3100, 58000))
 
 
+class PromoTests(TestCase):
+    def mail(self, lang):
+        from crm.mail import html_part, with_footer
+        contact = type('Contact', (), {'email': 'ana@example.com', 'pk': 1, 'id': 'x'})()
+        return with_footer('Hola', contact.email, lang), html_part('Hola', None, lang, contact)
+
+    @OPEN
+    def test_every_marketing_mail_links_to_the_open_store(self):
+        for lang, button in (('en', 'Shop the merch'), ('es', 'Ver la tienda')):
+            text, rich = self.mail(lang)
+            self.assertIn(f'{settings.STORE_URL}/?lang={lang}', text)
+            self.assertLess(text.index(settings.STORE_URL), text.index('-- '))
+            self.assertIn(button, rich)
+            self.assertIn(f'/p/tee-first-{lang}/', rich)
+
+    def booking(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from catalog.models import Event
+        from sales.models import Order
+        event = Event.objects.create(name='Show', slug='show', date=timezone.now() + timedelta(hours=3), status=Event.ACTIVE)
+        return Order.objects.create(event=event, event_name='Show', customer_email='ana@example.com', locale='es',
+                                    status=Order.COMPLETED)
+
+    def everywhere(self, order):
+        from sales.reminders import message_for
+        from sales.services import send_order_confirmation
+        send_order_confirmation(order)
+        page = self.client.get(f'/orders/{order.public_view_token}/')
+        self.assertEqual(page.status_code, 200)
+        return mail.outbox[-1].body, message_for(order)[1], page.content.decode()
+
+    @OPEN
+    def test_a_booking_hears_about_the_store_before_and_after(self):
+        for text, ref in zip(self.everywhere(self.booking()), ('booking', 'remind', 'thanks')):
+            self.assertIn(f'{settings.STORE_URL}/?lang=es&ref={ref}', text.replace('&amp;', '&'))
+
+    def test_a_booking_hears_nothing_while_the_store_is_closed(self):
+        for text in self.everywhere(self.booking()):
+            self.assertNotIn(settings.STORE_URL, text)
+
+    def test_a_closed_store_is_not_advertised(self):
+        text, rich = self.mail('en')
+        self.assertTrue(rich)
+        self.assertNotIn(settings.STORE_URL, text + rich)
+
+
 class PageTests(TestCase):
     def setUp(self):
         cache.clear()

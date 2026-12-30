@@ -127,12 +127,15 @@ def poster_for(event, lang):
 
 def page(content, lang, email, preheader=''):
     """Wrap a mail's HTML in the club's frame: logo on top, footer with the unsubscribe link underneath."""
+    from store import promo
+
     from .unsubscribe import unsubscribe_url
 
     lang = normalize(lang)
     return render_to_string('email/base.html', {
         'lang': lang,
         'content': content,
+        'merch': promo.block(lang),
         'preheader': preheader,
         'logo': absolute(LOGO_PATH),
         'home': f'{site_base()}/{lang}/',
