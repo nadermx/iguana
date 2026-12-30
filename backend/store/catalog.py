@@ -35,7 +35,7 @@ def _tee(slug, name, colour, variants, price, cost, spec, files, options=()):
 def _laugh(colour_slug, colour, variants, front):
     return _tee(f'tee-laugh-{colour_slug}', 'I Guana Laugh Tee', colour, variants, '29', '17.87',
                 [front, 'I Guana Laugh and iguanacomedy.com on the back'],
-                [{'type': 'front', 'art': f'{colour_slug}-front-2'}, {'type': 'back', 'art': f'{colour_slug}-back-2'}])
+                [{'type': 'front', 'art': 'black-front-3' if colour_slug == 'black' else f'{colour_slug}-front-2'}, {'type': 'back', 'art': f'{colour_slug}-back-2'}])
 
 
 def _stitched(colour_slug, colour, variants):
@@ -97,7 +97,7 @@ def _art_tee(slug, name, colour, spec):
 
 PRODUCTS = {p['slug']: p for p in [
     _laugh('yellow', 'Yellow', _YELLOW, 'The iguana at the microphone on the front'),
-    _laugh('black', 'Black', _BLACK, 'The iguana in a pocket on the front'),
+    _laugh('black', 'Black', _BLACK, 'The iguana in a pocket, microphone in hand, on the front'),
     _laugh('white', 'White', _WHITE, 'The Iguana Comedy logo on the front'),
     _hat('guy', 'Iguana Hat', 'The iguana at the microphone embroidered on the front', 'hat-mic-2'),
     *_name_hats('line', 'Iguana Comedy Hat, one line', 'Iguana Comedy embroidered on the front in one line',
@@ -108,14 +108,14 @@ PRODUCTS = {p['slug']: p for p in [
          ['The iguana at the microphone on the front', 'Nothing on the back'],
          [{'type': 'front', 'art': 'yellow-front-2'}]),
     _tee('tee-pocket-black', 'Pocket Iguana Tee', 'Black', _BLACK, '24', '11.92',
-         ['The iguana in a pocket on the front', 'Nothing on the back'],
-         [{'type': 'front', 'art': 'black-front-2'}]),
+         ['The iguana in a pocket, microphone in hand, on the front', 'Nothing on the back'],
+         [{'type': 'front', 'art': 'black-front-3'}]),
     _tee('tee-logo-white', 'Iguana Logo Tee', 'White', _WHITE, '24', '11.92',
          ['The Iguana Comedy logo on the front', 'Nothing on the back'],
          [{'type': 'front', 'art': 'white-front-2'}]),
     _stitched('black', 'Black', _BLACK),
     _stitched('white', 'White', _WHITE),
-    _sticker('pocket', 'Pocket Iguana Sticker', 'sticker-pocket-2'),
+    _sticker('pocket', 'Pocket Iguana Sticker', 'sticker-pocket-3'),
     _sticker('logo', 'Iguana Logo Sticker', 'sticker-logo-2'),
     _sticker('laugh', 'I Guana Laugh Sticker'),
     _art_tee('first-es', 'Mi primer open mic Tee', 'Black', 'Hice mi primer open mic y sobreviví, in Spanish'),

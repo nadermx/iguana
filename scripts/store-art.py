@@ -349,7 +349,7 @@ def hat(kind, colour=WHITE):
 
 
 def sticker(art, scale, share=0.96, gap=40, url=True):
-    big = trim(enlarge(trim(art), scale))
+    big = trim(art if scale == 1 else enlarge(trim(art), scale))
     out = big
     if url:
         text = address(round(big.width * share), BLACK)
@@ -362,17 +362,63 @@ def sticker(art, scale, share=0.96, gap=40, url=True):
     return square
 
 
+def pocket(k):
+    """The iguana in the pocket at `k` times its size, with a microphone in the hand it holds up (owner, 2026-12-30)."""
+    page_art = load('black-front')
+    left, top = page_art.crop((0, 235, 1276, 760)).getbbox()[:2]
+    top += 235
+    big = enlarge(trim(page_art), k)
+
+    def at(x, y):  # a point of the page, in the enlarged picture
+        return (x - left) * k, (y - top) * k
+
+    # Drawn level at 20 px per page px, then turned and set down with its head at the mouth.
+    u = 20
+    mic, mid = Image.new('RGBA', (80 * u, 40 * u), (0, 0, 0, 0)), 20 * u
+    pen = ImageDraw.Draw(mic)
+    pen.polygon([(4 * u, mid - 3.6 * u), (52 * u, mid - 6 * u), (52 * u, mid + 6 * u), (4 * u, mid + 3.6 * u)], fill=(*BLACK, 255))
+    pen.rounded_rectangle((2 * u, mid - 3.6 * u, 8 * u, mid + 3.6 * u), 2 * u, fill=(*BLACK, 255))
+    pen.ellipse((49 * u, mid - 12 * u, 73 * u, mid + 12 * u), fill=(*GREY, 255))
+    mesh = Image.new('L', mic.size, 0)
+    lines = ImageDraw.Draw(mesh)
+    for d in range(-60, 140, 4):
+        lines.line((d * u, 0, (d + 40) * u, 40 * u), fill=255, width=round(0.8 * u))
+        lines.line((d * u, 40 * u, (d + 40) * u, 0), fill=255, width=round(0.8 * u))
+    ball = Image.new('L', mic.size, 0)
+    ImageDraw.Draw(ball).ellipse((49 * u, mid - 12 * u, 73 * u, mid + 12 * u), fill=255)
+    mic.paste((*BLACK, 255), (0, 0), ImageChops.multiply(mesh, ball))
+    pen.ellipse((49 * u, mid - 12 * u, 73 * u, mid + 12 * u), outline=(*BLACK, 255), width=round(1.2 * u))
+    pen.rounded_rectangle((48.5 * u, mid - 10 * u, 53 * u, mid + 10 * u), u, fill=(*BLACK, 255))
+    mic = mic.resize((round(80 * k), round(40 * k)), Image.LANCZOS).rotate(-9, Image.BICUBIC, expand=True)
+    layer = Image.new('RGBA', big.size, (0, 0, 0, 0))
+    x, y = at(216, 364.5)
+    layer.alpha_composite(mic, (max(round(x - mic.width / 2), 0), round(y - mic.height / 2)))
+    # The hand closes over the handle: its own green goes back on top.
+    hand = Image.new('L', big.size, 0)
+    ImageDraw.Draw(hand).polygon([at(*q) for q in ((186, 336), (206, 341), (222, 343), (230.5, 360), (230.5, 377), (190, 377), (186, 360))], fill=255)
+    a = np.asarray(big).astype(int)
+    green = ((a[..., :3] - GREEN) ** 2).sum(2) < 1500
+    hand = ImageChops.multiply(hand, Image.fromarray((green * 255).astype(np.uint8)))
+    out = tint(layer, WHITE)
+    out.putalpha(grow(layer.getchannel('A'), 4 * k))
+    out.alpha_composite(big)
+    out.alpha_composite(layer)
+    out.paste(big, (0, 0), hand)
+    return out
+
+
 def chest_print(name, inches, top):
     """On the wearer's right, as on the club's photos; Printful cannot print further out than the edge of its area."""
     art = load(name).crop((0, 235, 1276, 760))
     out = page()
-    out.alpha_composite(piece(name, (0, 235, 1276, 760), inches * IN / trim(art).width), (0, round(top * IN)))
+    k = inches * IN / trim(art).width
+    out.alpha_composite(pocket(k) if name == 'black-front' else piece(name, (0, 235, 1276, 760), k), (0, round(top * IN)))
     return out
 
 
 FILES = {
     'white-front-2': lambda: chest_print('white-front', 6.5, 2.2),
-    'black-front-2': lambda: chest_print('black-front', 4.2, 2),
+    'black-front-3': lambda: chest_print('black-front', 4.2, 2),
     'yellow-front-2': yellow_front,
     'white-back-2': lambda: shirt_back('white-back', BLACK),
     'black-back-2': lambda: shirt_back('black-back', WHITE),
@@ -384,7 +430,7 @@ FILES = {
     'hat-two-lines-2': lambda: hat('two'),
     'hat-line-green': lambda: hat('line', GREEN),
     'hat-two-lines-green': lambda: hat('two', GREEN),
-    'sticker-pocket-2': lambda: sticker(load('black-front'), 5, url=False),
+    'sticker-pocket-3': lambda: sticker(pocket(5), 1, url=False),
     'sticker-logo-2': lambda: sticker(load('white-front'), 4, url=False),
     'sticker-laugh': lambda: sticker(load('yellow-back').crop((0, 290, 1276, 760)), 2.6),
 }

@@ -27,6 +27,6 @@ def block(lang, ref='mail'):
     for slug in (f'tee-first-{lang}', 'tee-loteria', f'pint-first-{lang}'):
         product = catalog.PRODUCTS[slug]
         items.append({'name': tr(lang, product['name']),
-                      'image': f'{settings.STORE_URL}/static/{catalog.small(catalog.pictures(product)[0])}?v=5',
+                      'image': f'{settings.STORE_URL}/static/{catalog.small(catalog.pictures(product)[0])}?v=6',
                       'url': f'{settings.STORE_URL}/p/{slug}/?lang={lang}&ref={ref}'})
     return {'url': store_link(lang, ref), 'items': items}

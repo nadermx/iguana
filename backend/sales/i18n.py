@@ -821,7 +821,7 @@ ES = {
     'Yellow': 'Amarilla', 'Black': 'Negra', 'White': 'Blanca', 'Black / White': 'Negra / Blanca', 'One size': 'Unitalla',
     '3 in': '7.5 cm', '4 in': '10 cm', '5.5 in': '14 cm',
     'The iguana at the microphone on the front': 'La iguana en el micrófono al frente',
-    'The iguana in a pocket on the front': 'La iguana en un bolsillo al frente',
+    'The iguana in a pocket, microphone in hand, on the front': 'La iguana en un bolsillo, micrófono en mano, al frente',
     'The Iguana Comedy logo on the front': 'El logo de Iguana Comedy al frente',
     'I Guana Laugh and iguanacomedy.com on the back': 'I Guana Laugh e iguanacomedy.com en la espalda',
     'A small iguana at the microphone embroidered on the chest, like a polo logo': 'Una iguana pequeña en el micrófono bordada en el pecho, como el logo de una polo',
