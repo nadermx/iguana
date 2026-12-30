@@ -40,9 +40,9 @@ def _laugh(colour_slug, colour, variants, front):
 
 def _stitched(colour_slug, colour, variants):
     return _tee(f'tee-stitched-{colour_slug}', 'Stitched Iguana Tee', colour, variants, '26', '13.41',
-                ['A small iguana embroidered on the chest, like a polo logo', 'Nothing on the back'],
-                [{'type': 'embroidery_chest_left', 'art': f'chest-on-{colour_slug}'}],
-                [{'id': 'embroidery_type', 'value': 'flat'}, {'id': 'thread_colors_chest_left', 'value': _THREADS}])
+                ['A small iguana at the microphone embroidered on the chest, like a polo logo', 'Nothing on the back'],
+                [{'type': 'embroidery_chest_left', 'art': f'chest-mic-on-{colour_slug}'}],
+                [{'id': 'embroidery_type', 'value': 'flat'}, {'id': 'thread_colors_chest_left', 'value': [*_THREADS, '#7BA35A']}])
 
 
 def _hat(slug, name, front, art, colour='Black / White'):

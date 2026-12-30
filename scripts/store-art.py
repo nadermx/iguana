@@ -264,14 +264,6 @@ def yellow_front():
     return out
 
 
-def head(width, outline=0):
-    """The iguana from the neck up, for thread and for small things."""
-    crop = only(load('yellow-front').crop((36, 820, 572, 1092)), [BLACK, GREEN, ORANGE, WHITE])
-    crop.paste((0, 0, 0, 0), (450, 240, 536, 272))  # the shoulder and the last spike of the crest
-    big = trim(enlarge(crop, width / 525))
-    return outlined(big, outline) if outline else big
-
-
 def outlined(big, outline):
     room = Image.new('RGBA', (big.width + 4 * outline, big.height + 4 * outline), (0, 0, 0, 0))
     room.paste(big, (2 * outline, 2 * outline))
@@ -296,8 +288,10 @@ def threads(img):
 
 
 def chest(outline):
-    """The iguana alone, 3 in wide, stitched on the chest of a shirt with no words on it (owner)."""
-    out, art = Image.new('RGBA', (1200, 1200), (0, 0, 0, 0)), head(900, outline)
+    """The iguana at the microphone, 3.6 in tall, stitched on the chest of a shirt with no words on it (owner)."""
+    out, art = Image.new('RGBA', (1200, 1200), (0, 0, 0, 0)), whole_iguana()
+    art = art.resize((round(art.width * 1080 / art.height), 1080), Image.LANCZOS)
+    art = outlined(art, outline) if outline else art
     paste(out, art, 600, (1200 - art.height) / 2)
     return threads(out)
 
@@ -378,8 +372,8 @@ FILES = {
     'white-back-2': lambda: shirt_back('white-back', BLACK),
     'black-back-2': lambda: shirt_back('black-back', WHITE),
     'yellow-back-2': yellow_back,
-    'chest-on-white': lambda: chest(0),
-    'chest-on-black': lambda: chest(14),
+    'chest-mic-on-white': lambda: chest(0),
+    'chest-mic-on-black': lambda: chest(14),
     'hat-line': lambda: hat('line'),
     'hat-mic': lambda: hat('guy'),
     'hat-two-lines-2': lambda: hat('two'),

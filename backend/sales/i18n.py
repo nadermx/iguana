@@ -794,7 +794,7 @@ ES = {
     'The iguana in a pocket on the front': 'La iguana en un bolsillo al frente',
     'The Iguana Comedy logo on the front': 'El logo de Iguana Comedy al frente',
     'I Guana Laugh and iguanacomedy.com on the back': 'I Guana Laugh e iguanacomedy.com en la espalda',
-    'A small iguana embroidered on the chest, like a polo logo': 'Una iguana pequeña bordada en el pecho, como el logo de una polo',
+    'A small iguana at the microphone embroidered on the chest, like a polo logo': 'Una iguana pequeña en el micrófono bordada en el pecho, como el logo de una polo',
     'Nothing on the back': 'Sin nada en la espalda',
     'Soft cotton, regular unisex fit': 'Algodón suave, corte unisex regular',
     'Made to order': 'Hecho sobre pedido',
