@@ -25,7 +25,7 @@ for (const [lang, width] of [["en", 320], ["es", 390], ["en", 1280], ["es", 1280
     if (shots) await page.screenshot({ path: `${shots}/store-${lang}-${width}-${name}.png`, fullPage: true });
   };
   await page.goto(`${base}/?lang=${lang}`);
-  check((await page.locator(".card").count()) >= 12, `${lang} ${width} shows the whole range`);
+  check((await page.locator(".card").count()) >= 35, `${lang} ${width} shows the whole range`);
   await look("home");
   await page.goto(`${base}/p/tee-laugh-yellow/?lang=${lang}`);
   await page.selectOption("select[name=country]", "MX");

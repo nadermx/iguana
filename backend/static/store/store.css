@@ -15,6 +15,8 @@ h2{font-size:1.7rem;margin-top:40px}
 .intro{max-width:640px;margin:20px auto 36px;text-align:center}
 .intro p,.meta,.small,footer{color:var(--muted)}
 .small{font-size:.875rem}
+.jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin-bottom:10px}
+h2[id]{scroll-margin-top:90px}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 20px}
 .card{display:block;text-align:center;text-decoration:none}
 .pic{position:relative;display:block;overflow:hidden;border-radius:18px;background:#f4f6f4}

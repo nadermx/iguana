@@ -1,6 +1,6 @@
 # store.iguanacomedy.com (built 2026-12-30)
 
-Shirts, hats and stickers, made to order by **Printful** and paid on **Stripe Checkout**, the same way as Yout's store
+Shirts, hats, beer glasses, mugs and stickers, made to order by **Printful** and paid on **Stripe Checkout**, the same way as Yout's store
 (`~/yout/docs/STORE.md`). App: `backend/store/`. Everything sold is in `backend/store/catalog.py`: prices, Printful
 variants, print files. English and Spanish.
 
@@ -45,7 +45,13 @@ tax (2.01 on a California shirt) until it holds a resale certificate, and that c
 | Stitched tee | 26 | 520 |
 | Mic, Pocket and Logo tees, nothing on the back | 24 | 480 |
 | Trucker hats: the iguana, the name on one line or two in white or green | 32 | 640 |
+| Our own designs on a tee (open mic, sunset, lotería, crossing, cold-blooded, name and mic) | 24 | 480 |
+| Pint glass, 16 oz (cost 15.26) | 25 | 500 |
+| Mug, 11 / 15 oz (cost 6.07 / 8.11) | 15 / 18 | 300 / 360 |
+| Can cooler (cost 3.49, made in the US only) | 9 | 180 |
 | Stickers, 3 / 4 / 5.5 in | 5 / 6 / 7 | 100 / 120 / 140 |
+
+Shipping one glass costs more than one shirt: Mexico 16.59 a pint, 12.49 a mug, 10.39 a cooler (USD).
 
 Mexico is charged in pesos at a fixed 20 per dollar (`MXN_PER_USD`; the market was 19.92), everybody else in dollars. The EU, UK
 and Norway pay more because Printful bills us VAT there. Brazil is left out: it needs the buyer's CPF.
@@ -55,12 +61,14 @@ and Norway pay more because Printful bills us VAT there. Brazil is left out: it 
 
 `scripts/store-art/` holds the club's shirt pages; `scripts/store-art.py` turns them into 300 dpi print files in
 `backend/static/store/print/`. iguanacomedy.com is set from the lettering in the club's own handle. It goes on shirt BACKS
-and on two of the stickers (not the logo one): fronts, stitched shirts and hats do not carry it, and the stitched shirts have no words at all (owner,
+and on the I Guana Laugh sticker only (the pocket and logo ones already say Iguana Comedy): fronts, stitched shirts and hats do not carry it, and the stitched shirts have no words at all (owner,
 2026-12-30).
 
 - 🚨 The club's pages are drawn for the whole shirt (about 20 in wide), Printful's area is 12 x 16 in. Size art in inches from
   the club's shirt photos, never by fitting the page to the area: that made everything 40% too small. The larger front area
   (15 x 18 in) costs 5.95 more a shirt. A hat takes 5.9 x 2 in, no taller.
+- `scripts/store-designs.py` draws the designs made for the store (owner asked for them, 2026-12-30). White or cream print
+  vanishes on an empty glass, so words on a pint sit on a black plate. A can cooler loses its lower fifth to the fold.
 - Changed art gets a NEW file name (`front`, then `front-2`): Printful caches a file by its address.
 - The yellow page ran off the bottom of the shirt, where Printful cannot print. The iguana's legs and tail come from the same
   drawing on the white shirt, and the tail on the back rises from a line above the address.

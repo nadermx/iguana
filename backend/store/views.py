@@ -100,7 +100,9 @@ def with_cart(response, lines):
 @require_GET
 def home(request):
     country = visitor_country(request)
-    return page(request, 'home', products=[card(p, country) for p in catalog.PRODUCTS.values()])
+    return page(request, 'home', sections=[
+        (kinds[0], title, [card(p, country) for p in catalog.PRODUCTS.values() if p['kind'] in kinds])
+        for title, kinds in catalog.SECTIONS])
 
 
 def product_schema(product, country, lang):

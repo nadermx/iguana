@@ -384,7 +384,7 @@ FILES = {
     'hat-two-lines-2': lambda: hat('two'),
     'hat-line-green': lambda: hat('line', GREEN),
     'hat-two-lines-green': lambda: hat('two', GREEN),
-    'sticker-pocket': lambda: sticker(load('black-front'), 5),
+    'sticker-pocket-2': lambda: sticker(load('black-front'), 5, url=False),
     'sticker-logo-2': lambda: sticker(load('white-front'), 4, url=False),
     'sticker-laugh': lambda: sticker(load('yellow-back').crop((0, 290, 1276, 760)), 2.6),
 }

@@ -56,6 +56,16 @@ class CatalogTests(TestCase):
         words |= {size for p in catalog.PRODUCTS.values() for size in p['variants'] if ' ' in size}
         self.assertEqual(sorted(words - set(ES)), [])
 
+    def test_the_home_page_has_a_section_for_every_kind(self):
+        kinds = [k for _, group in catalog.SECTIONS for k in group]
+        self.assertEqual(sorted(kinds), sorted({p['kind'] for p in catalog.PRODUCTS.values()}))
+        self.assertContains(self.client.get('/store/?lang=es'), 'class="card"', count=len(catalog.PRODUCTS))
+
+    def test_glass_ships_for_more_when_printful_is_down(self):
+        tee, pint = catalog.PRODUCTS['tee-first-es']['variants']['M'], catalog.PRODUCTS['pint-first-es']['variants']['16 oz']
+        self.assertEqual(printful.fallback_rate('MX', [(tee, 1)]), D('12.56'))
+        self.assertGreater(printful.fallback_rate('MX', [(pint, 1)]), D('16.59'))
+
     def test_mexico_pays_round_pesos(self):
         tee = catalog.PRODUCTS['tee-laugh-yellow']
         self.assertEqual((catalog.price_cents(tee, 'M'), catalog.price_cents(tee, '2XL'), catalog.price_cents(tee, 'M', 'MX')),

@@ -18,10 +18,13 @@ from store import catalog  # noqa: E402
 TOKENS = [Path.home() / '.credentials/printful' / name / 'api_token' for name in ('iguanacomedy', 'yout')]
 ART = 'https://store.iguanacomedy.com/static/store/print/'
 OUT = ROOT / 'backend/static/store/img'
-PRODUCT = {'tee': 71, 'hat': 422, 'sticker': 358}
+PRODUCT = {'tee': 71, 'hat': 422, 'sticker': 358, 'mug': 19, 'pint': 653, 'cooler': 764}
+# Which of Printful's photos: (groups, views).
+VIEWS = {'mug': (['Default'], ['Handle on Left', 'Handle on Right']), 'pint': (['Flat'], ['Left', 'Right']),
+         'cooler': (['Flat'], ['Front', 'Back'])}
 # Print areas in the units Printful's generator uses for each placement.
 AREA = {'front': (1800, 2400), 'back': (1800, 2400), 'embroidery_chest_left': (1200, 1200), 'default': (900, 900),
-        'embroidery_front_large': (1770, 600)}
+        'embroidery_front_large': (1770, 600), 'mug': (2700, 1050), 'pint': (2874, 1512), 'cooler': (1260, 1528)}
 
 
 def call(path, body=None):
@@ -43,13 +46,15 @@ def start(product):
     size = 'M' if 'M' in product['variants'] else list(product['variants'])[-1]
     files = []
     for f in product['files']:
-        w, h = AREA[f['type']]
-        files.append({'placement': f['type'], 'image_url': f'{ART}{f["art"]}.png',
+        w, h = AREA.get(product['kind']) or AREA[f['type']]
+        place = 'front' if product['kind'] == 'cooler' and f['type'] == 'default' else f['type']
+        files.append({'placement': place, 'image_url': f'{ART}{f["art"]}.png?t={int(time.time())}',
                       'position': {'area_width': w, 'area_height': h, 'width': w, 'height': h, 'top': 0, 'left': 0}})
+    groups, views = VIEWS.get(product['kind'], (['Flat', 'Default'], ['Front', 'Back', 'Default']))
     return call(f'mockup-generator/create-task/{PRODUCT[product["kind"]]}', {
         'variant_ids': [product['variants'][size]], 'format': 'jpg', 'width': 1200, 'files': files,
         'product_options': {o['id']: o['value'] for o in product['options']},
-        'option_groups': ['Flat', 'Default'], 'options': ['Front', 'Back', 'Default']})['task_key']
+        'option_groups': groups, 'options': views})['task_key']
 
 
 def save(slug, key):

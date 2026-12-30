@@ -71,6 +71,30 @@ def _sticker(slug, name, art=None):
     }
 
 
+def _drink(kind, slug, name, spec, art):
+    """A mug, a pint glass or a can cooler. Costs asked of Printful on 2026-12-30."""
+    price, sizes, extra, floor, what = {
+        'mug': ('15', {'11 oz': (1320, '6.07'), '15 oz': (4830, '8.11')}, {'15 oz': D('3')}, '5',
+                'White ceramic, for the microwave and the dishwasher'),
+        'pint': ('25', {'16 oz': (16359, '15.26')}, {}, '6', 'A 16 oz (473 ml) pint glass'),
+        'cooler': ('9', {'12 oz can': (19461, '3.49')}, {}, '3', 'Keeps a regular 12 oz (355 ml) can cold'),
+    }[kind]
+    files = [{'type': 'default', 'art': f'{kind}-{art}'}]
+    if kind == 'cooler':
+        files = [{'type': 'default', 'art': 'cooler-front'}, {'type': 'back', 'art': 'cooler-back'}]
+    return {
+        'slug': f'{kind}-{slug}', 'kind': kind, 'name': name, 'colour': '', 'price': D(price), 'floor': D(floor),
+        'variants': {size: v for size, (v, _) in sizes.items()}, 'cost': {size: D(c) for size, (_, c) in sizes.items()},
+        'extra': extra, 'chart': None, 'spec': [spec, what, 'Made to order'], 'files': files, 'options': [],
+    }
+
+
+def _art_tee(slug, name, colour, spec):
+    """A design from scripts/store-designs.py on the front of a shirt."""
+    return _tee(f'tee-{slug}', name, colour, _BLACK if colour == 'Black' else _WHITE, '24', '11.92',
+                [spec, 'Nothing on the back'], [{'type': 'front', 'art': f'{slug}-front'}])
+
+
 PRODUCTS = {p['slug']: p for p in [
     _laugh('yellow', 'Yellow', _YELLOW, 'The iguana at the microphone on the front'),
     _laugh('black', 'Black', _BLACK, 'The iguana in a pocket on the front'),
@@ -91,23 +115,48 @@ PRODUCTS = {p['slug']: p for p in [
          [{'type': 'front', 'art': 'white-front-2'}]),
     _stitched('black', 'Black', _BLACK),
     _stitched('white', 'White', _WHITE),
-    _sticker('pocket', 'Pocket Iguana Sticker'),
+    _sticker('pocket', 'Pocket Iguana Sticker', 'sticker-pocket-2'),
     _sticker('logo', 'Iguana Logo Sticker', 'sticker-logo-2'),
     _sticker('laugh', 'I Guana Laugh Sticker'),
+    _art_tee('first-es', 'Mi primer open mic Tee', 'Black', 'Hice mi primer open mic y sobreviví, in Spanish'),
+    _art_tee('first-en', 'My First Open Mic Tee', 'Black', 'I did my first open mic and I survived, in English'),
+    _art_tee('sunset', 'Caribbean Sunset Tee', 'Black', 'The iguana on stage at sunset in Playa del Carmen'),
+    _art_tee('loteria', 'Lotería Iguana Tee', 'White', 'La Iguana as a lotería card, number 80 for our 80 seats'),
+    _art_tee('crossing', 'Iguana Crossing Tee', 'Black', 'A road sign for iguanas with a microphone'),
+    _art_tee('cold', 'Cold-Blooded Comedy Tee', 'White', 'Cold-blooded comedy, with the iguana in the middle'),
+    _art_tee('name-mic', 'Iguana Comedy Mic Tee', 'Black', 'The Iguana Comedy name and a microphone'),
+    _drink('pint', 'laugh', 'I Guana Laugh Pint Glass', 'The iguana on one side, I Guana Laugh on the other', 'laugh-2'),
+    _drink('pint', 'name', 'Iguana Comedy Pint Glass', 'The Iguana Comedy name and a microphone on both sides', 'name-2'),
+    _drink('pint', 'first-es', 'Mi primer open mic Pint Glass', 'Hice mi primer open mic y sobreviví, in Spanish', 'first-es-2'),
+    _drink('pint', 'first-en', 'My First Open Mic Pint Glass', 'I did my first open mic and I survived, in English', 'first-en-2'),
+    _drink('cooler', 'crossing', 'Beer Crossing Can Cooler', 'Beer Crossing on one side, Iguana Comedy on the other', 'front'),
+    _drink('mug', 'loteria', 'Lotería Iguana Mug', 'La Iguana as a lotería card, number 80 for our 80 seats', 'loteria'),
+    _drink('mug', 'first-es', 'Mi primer open mic Mug', 'Hice mi primer open mic y sobreviví, in Spanish', 'first-es'),
+    _drink('mug', 'first-en', 'My First Open Mic Mug', 'I did my first open mic and I survived, in English', 'first-en'),
+    _sticker('crossing', 'Iguana Crossing Sticker'),
+    _sticker('loteria', 'Lotería Iguana Sticker'),
+    _sticker('first-es', 'Mi primer open mic Sticker'),
+    _sticker('first-en', 'My First Open Mic Sticker'),
 ]}
+
+SECTIONS = [('Shirts', ('tee',)), ('Hats', ('hat',)), ('Beer glasses and mugs', ('pint', 'cooler', 'mug')), ('Stickers', ('sticker',))]
+GLASS = {v for p in PRODUCTS.values() if p['kind'] in ('pint', 'mug') for v in p['variants'].values()}
 
 EU = frozenset('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split())
 # Printful bills us VAT there, so every price is higher (measured for the Yout store on 2026-12-30).
-_ADD = {'EU': {'tee': D('4'), 'hat': D('2'), 'sticker': D('1')},
-        'GB': {'tee': D('7'), 'hat': D('2'), 'sticker': D('1')},
-        'NO': {'tee': D('6'), 'hat': D('4'), 'sticker': D('1')}}
+_ADD = {'EU': {'tee': D('4'), 'hat': D('2'), 'sticker': D('1'), 'mug': D('3'), 'pint': D('5'), 'cooler': D('3')},
+        'GB': {'tee': D('7'), 'hat': D('2'), 'sticker': D('1'), 'mug': D('3'), 'pint': D('5'), 'cooler': D('3')},
+        'NO': {'tee': D('6'), 'hat': D('4'), 'sticker': D('1'), 'mug': D('4'), 'pint': D('7'), 'cooler': D('3')}}
 
 
 def pictures(product):
     """static/store/img/<slug>.jpg is the front and <slug>-2.jpg the back (scripts/store-mockups.py). A printed back
-    comes first: from the front those shirts look like the ones with nothing on the back."""
+    comes first: from the front those shirts look like the ones with nothing on the back. Glasses and mugs show both sides."""
     front = f'store/img/{product["slug"]}.jpg'
-    return [front.replace('.jpg', '-2.jpg'), front] if len(product['files']) == 2 else [front]
+    back = front.replace('.jpg', '-2.jpg')
+    if product['kind'] in ('pint', 'mug', 'cooler'):
+        return [front, back]
+    return [back, front] if len(product['files']) == 2 else [front]
 
 
 def currency(country):

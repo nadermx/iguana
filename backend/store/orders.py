@@ -32,7 +32,7 @@ def shipping_items(lines):
 def priced(lines, country, live=True):
     """{'lines': [cents per line], 'price', 'shipping', 'total', 'currency'} for [(product, size, quantity)]."""
     items = shipping_items(lines)
-    usd = printful.shipping_usd(country, items) if live else printful.fallback_rate(country, sum(q for _, q in items))
+    usd = printful.shipping_usd(country, items) if live else printful.fallback_rate(country, items)
     each = [catalog.price_cents(product, size, country) * quantity for product, size, quantity in lines]
     shipping = catalog.local_cents(usd, country)
     return {'lines': each, 'price': sum(each), 'shipping': shipping, 'total': sum(each) + shipping,
