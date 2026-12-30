@@ -41,7 +41,7 @@ def _laugh(colour_slug, colour, variants, front):
 def _stitched(colour_slug, colour, variants):
     return _tee(f'tee-stitched-{colour_slug}', 'Stitched Iguana Tee', colour, variants, '26', '13.41',
                 ['The iguana and iguanacomedy.com embroidered on the chest, like a polo logo', 'Nothing on the back'],
-                [{'type': 'embroidery_chest_left', 'art': f'stitch-on-{colour_slug}'}],
+                [{'type': 'embroidery_chest_left', 'art': f'stitch-on-{colour_slug}-2'}],
                 [{'id': 'embroidery_type', 'value': 'flat'}, {'id': 'thread_colors_chest_left', 'value': _THREADS}])
 
 
@@ -66,9 +66,12 @@ PRODUCTS = {p['slug']: p for p in [
         'not_to': ('UA',),
         'spec': ['Richardson 112, the classic trucker', 'The iguana and iguanacomedy.com embroidered on the front',
                  'Adjustable snapback, one size fits most', 'Made to order'],
-        'files': [{'type': 'embroidery_front_large', 'art': 'hat'}],
+        'files': [{'type': 'embroidery_front_large', 'art': 'hat-2'}],
         'options': [{'id': 'embroidery_type', 'value': 'flat'}, {'id': 'thread_colors_front_large', 'value': _THREADS}],
     },
+    _tee('tee-mic-yellow', 'Iguana Mic Tee', 'Yellow', _YELLOW, '24', '11.92',
+         ['The iguana at the microphone and iguanacomedy.com on the front', 'Nothing on the back'],
+         [{'type': 'front', 'art': 'yellow-simple'}]),
     _tee('tee-pocket-black', 'Pocket Iguana Tee', 'Black', _BLACK, '24', '11.92',
          ['The iguana in a pocket and iguanacomedy.com on the front', 'Nothing on the back'],
          [{'type': 'front', 'art': 'black-simple'}]),
@@ -81,8 +84,6 @@ PRODUCTS = {p['slug']: p for p in [
     _sticker('logo', 'Iguana Logo Sticker'),
     _sticker('laugh', 'I Guana Laugh Sticker'),
 ]}
-# Pictures: static/store/img/<slug>.jpg, <slug>-2.jpg ... (scripts/store-mockups.py). The first is the main one.
-PICTURES = {'tee-laugh-yellow': 2, 'tee-laugh-black': 2, 'tee-laugh-white': 2}
 
 EU = frozenset('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split())
 # Printful bills us VAT there, so every price is higher (measured for the Yout store on 2026-12-30).
@@ -92,8 +93,10 @@ _ADD = {'EU': {'tee': D('4'), 'hat': D('2'), 'sticker': D('1')},
 
 
 def pictures(product):
-    slug = product['slug']
-    return [f'store/img/{slug}{"" if n == 0 else f"-{n + 1}"}.jpg' for n in range(PICTURES.get(slug, 1))]
+    """static/store/img/<slug>.jpg is the front and <slug>-2.jpg the back (scripts/store-mockups.py). A printed back
+    comes first: from the front those shirts look like the ones with nothing on the back."""
+    front = f'store/img/{product["slug"]}.jpg'
+    return [front.replace('.jpg', '-2.jpg'), front] if len(product['files']) == 2 else [front]
 
 
 def currency(country):

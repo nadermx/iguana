@@ -27,6 +27,7 @@ node tests/full-sweep.mjs --staff mesero --pass "$(cat ~/.credentials/vpsorg/igu
 node tests/mobile-sweep.mjs --staff mesero --pass "$(cat ~/.credentials/vpsorg/iguanacomedy/floor_password)"  # the floor console at 320-430px
 node tests/open-mic-e2e.mjs [--base http://127.0.0.1:4321]   # the page the open mic ads point at, iframe included, with screenshots
 node tests/show-e2e.mjs --slug <slug> --price <MXN>    # a paid show: both languages, listings, checkout up to a LIVE Stripe refusal of 4242
+node tests/store-e2e.mjs [--shots <folder>]             # the merch store at 320 to 1280, both languages, prices and cart; buys nothing
 node tests/comic-e2e.mjs [--submit --email <addr>]    # /comic/ layout 320 to 1280 in both languages; --submit leaves a submission to delete
 API_KEY=... node tests/pos-e2e.mjs                     # the POS; needs its throwaway fixtures (see the POS section)
 node tests/chat-e2e.mjs --pass "$(cat ~/.credentials/vpsorg/iguanacomedy/owner_password)" [--send "Reply pong"]  # /chat/ gate, layout, one real turn
@@ -58,7 +59,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp config_example.py config.py   # DEBUG=True, SITE_URLS, PUBLIC_API_KEYS, EMAIL_BACKEND console for local
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py runserver 127.0.0.1:8000
-.venv/bin/python manage.py test api crm pos assistant                         # all backend tests (sales has none of its own)
+.venv/bin/python manage.py test api crm pos assistant store                         # all backend tests (sales has none of its own)
 # 🚨 Upload tests fail with KeyError/400 when the temp disk is nearly full (the low_on_disk guard, not a bug):
 # run them with TMPDIR on a roomier disk (TMPDIR=~/.cache/x ...).
 .venv/bin/python manage.py test api.tests.CheckoutTests.test_member_free_tickets_then_guest_discount  # one test
@@ -81,7 +82,7 @@ ansible-playbook email_check.yml               # end-to-end mail verification (a
 `README.md` is the public overview; `backend/README.md` and `docs/` are current, except
 `docs/deploy-cloudflare.md` and `docs/deploy-dokploy.md` (earlier hosting) and `docs/kintana-*.md` (SaaS-era notes
 on the contract the backend still mimics). Read the matching `docs/` page before working in that area: `deploy-history`, `mail`, `meta-ads`,
-`tiktok`, `tiktok-ads`, `google-ads`, `google`, `open-mics`, `pos-and-staff-pages`, `comic-and-drop` (also `/videos/` and the AI clips), `chat-agent`, `checkout`, `security`, `backups`. CLAUDE.md keeps the rules; the pages keep
+`tiktok`, `tiktok-ads`, `google-ads`, `google`, `open-mics`, `pos-and-staff-pages`, `comic-and-drop` (also `/videos/` and the AI clips), `chat-agent`, `checkout`, `security`, `backups`, `store`. CLAUDE.md keeps the rules; the pages keep
 the history and evidence behind them.
 
 Local pairing: backend on `127.0.0.1:8000`, site on `127.0.0.1:4321` with `.env` / `.dev.vars` setting
@@ -103,6 +104,7 @@ Local pairing: backend on `127.0.0.1:8000`, site on `127.0.0.1:4321` with `.env`
 | `/comic/`, `/drop/` (also `/upload/`) | `backend/api/comic_views.py`, `backend/api/drop_views.py` |
 | `/videos/` (owner: AI clips by comedian, a chat per video) and `/en/videos/` (public) | `backend/api/videos_views.py`, `backend/catalog/videos.py`, `src/components/videos/` |
 | `/chat/` (owner's Claude Code agent) | `backend/api/chat_views.py`, `backend/assistant/`, server side `ansible/agent.yml` + `ansible/files/agent/` |
+| `store.iguanacomedy.com` (Django `/store/`) | `backend/store/`, print files `scripts/store-art.py` (`docs/store.md`) |
 | `/admin/` | Django admin on `api.iguanacomedy.com` |
 | Prices, orders, demand, reminders | `backend/sales/` (`services.py`, `demand.py`, `reminders.py`, `i18n.py`) |
 | Contacts, mail, ads reporting, geo | `backend/crm/` (`mail.py`, `meta_capi.py`, `tiktok_events.py`, `geo.py`) |
@@ -424,6 +426,16 @@ Detail and evidence: **`docs/mail.md`**. `iguana-mail` on the server reads the l
 `MenuFeedback.astro` under the menu posts to form endpoint `menu-feedback` (migration `catalog/0021`). Email is
 optional there (`settings.OPTIONAL_EMAIL_FORMS`) and the alert goes to Andrew and John, not NOTIFY_EMAILS
 (`settings.FORM_NOTIFY_EMAILS`). Rows are `FormSubmission`s in the admin.
+
+### The merch store (detail: `docs/store.md`)
+
+- Printful makes it, Stripe Checkout takes the money, `backend/store/catalog.py` is the whole catalogue. 🚨 It sells
+  nothing until Iguana's OWN Printful token is at `~/.credentials/printful/iguanacomedy/api_token`; never use Yout's.
+- Mexico pays pesos, everyone else dollars. Changed art gets a new file name, because Printful caches by address.
+
+### Food photos on `/menu/`
+
+`MenuItem.image_url` (admin) shows a small photo that opens large. Files live in `backend/media/menu/`, 4:3.
 
 ### `/comic/` and `/drop/` (detail: `docs/comic-and-drop.md`)
 

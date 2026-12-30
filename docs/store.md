@@ -1,0 +1,62 @@
+# store.iguanacomedy.com (built 2026-12-30)
+
+Shirts, a hat and stickers, made to order by **Printful** and paid on **Stripe Checkout**, the same way as Yout's store
+(`~/yout/docs/STORE.md`). App: `backend/store/`. Everything sold is in `backend/store/catalog.py`: prices, Printful
+variants, print files. English and Spanish.
+
+## State
+
+**Closed until Iguana has its own Printful account.** Pages show, nothing is for sale, every page is `noindex`, and the
+site's "Merch" link still opens `/en/store/`. To open it:
+
+1. Create a Printful account for Iguana with a payment method (Printful charges it for each order), then a store of
+   the type "Manual order platform / API".
+2. Make a private token for that store with orders and files access, and save it at
+   `~/.credentials/printful/iguanacomedy/api_token` (mode 600).
+3. `ansible-playbook deploy.yml`. The token file is the switch (`store_open` in `deploy.yml`): it opens the checkout, drops
+   `noindex` and sends `/en/store/` and `/es/tienda/` to the store.
+4. Order one sample of each kind before promoting it.
+
+🚨 Do not put Yout's token there: every order would be charged to Yout LLC and could ship under Yout's name.
+
+## How an order moves (`StoreOrder.status`)
+
+`new` (Stripe page opened), `paid`, `sent` (at Printful), `shipped`; `refunded` when Stripe gave it all back.
+
+- `orders.settle` marks it paid. The return page, the Stripe webhook the tickets already use (`payment_intent.succeeded` with
+  `metadata.purpose = store`) and the cron all call it; repeating it is safe.
+- Cron `store_orders`, every 10 minutes (`journalctl -t iguana-store`): settles lost webhooks, sends paid orders to Printful,
+  picks up tracking. Printful is asked by `external_id` first, so a retry never makes a second item.
+- An order with an error is mailed once to `STORE_ALERT_EMAILS` and retried every run. A total that differs from ours
+  is never sent to Printful by itself.
+- A payment refunded before it was sent is not made. After that, cancel it at Printful too while it is still pending there.
+- Orders are in the admin under Store. They are not in `/revenue/` or `/stats/`, which count tickets.
+
+## Prices
+
+Costs asked of Printful on 2026-12-30 (USD): printed tee 11.92, printed back 5.95 more, stitched tee 13.41, 2.00 more per
+size from 2XL; hat 18.25; stickers 2.34, 2.54, 2.74. Shipping one shirt: US 5.35, Mexico 12.49. Printful also bills US sales
+tax (2.01 on a California shirt) until it holds a resale certificate, and that comes out of the margin.
+
+| | USD | MXN |
+| --- | --- | --- |
+| I Guana Laugh tee, printed both sides | 29 | 580 |
+| Stitched tee | 26 | 520 |
+| Mic, Pocket and Logo tees, nothing on the back | 24 | 480 |
+| Trucker hat | 32 | 640 |
+| Stickers, 3 / 4 / 5.5 in | 5 / 6 / 7 | 100 / 120 / 140 |
+
+Mexico is charged in pesos at a fixed 20 per dollar (`MXN_PER_USD`; the market was 19.92), everybody else in dollars. The EU, UK
+and Norway pay more because Printful bills us VAT there. Brazil is left out: it needs the buyer's CPF.
+`store.tests` fails if a size falls under its margin floor.
+
+## Art
+
+`scripts/store-art/` holds the club's shirt pages; `scripts/store-art.py` turns them into 300 dpi print files in
+`backend/static/store/print/`. iguanacomedy.com is set from the lettering in the club's own handle.
+
+- Changed art gets a NEW file name (`hat-2`): Printful caches a file by its address.
+- The yellow page ran off the bottom of the shirt, where Printful cannot print. The iguana's legs and tail come from the same
+  drawing on the white shirt, and the tail on the back rises from a line above the address.
+- Thread colours are Printful's own (`threads`); at most six per design.
+- `scripts/store-mockups.py [slug]` makes the product pictures with Printful's generator from the LIVE print files.

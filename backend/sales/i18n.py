@@ -783,6 +783,7 @@ ES = {
     'The store opens soon. You can look around, but nothing is on sale yet.':
         'La tienda abre pronto. Puedes ver todo, pero todavía no hay nada a la venta.',
     'I Guana Laugh Tee': 'Playera I Guana Laugh', 'Pocket Iguana Tee': 'Playera Iguana en el bolsillo',
+    'Iguana Mic Tee': 'Playera Iguana al micrófono',
     'Iguana Logo Tee': 'Playera con logo de Iguana', 'Stitched Iguana Tee': 'Playera con iguana bordada',
     'Iguana Trucker Hat': 'Gorra trucker Iguana', 'Pocket Iguana Sticker': 'Sticker Iguana en el bolsillo',
     'Iguana Logo Sticker': 'Sticker con logo de Iguana', 'I Guana Laugh Sticker': 'Sticker I Guana Laugh',
@@ -792,6 +793,8 @@ ES = {
     'The iguana in a pocket on the front': 'La iguana en un bolsillo al frente',
     'The Iguana Comedy logo on the front': 'El logo de Iguana Comedy al frente',
     'I Guana Laugh and iguanacomedy.com on the back': 'I Guana Laugh e iguanacomedy.com en la espalda',
+    'The iguana at the microphone and iguanacomedy.com on the front':
+        'La iguana en el micrófono e iguanacomedy.com al frente',
     'The iguana in a pocket and iguanacomedy.com on the front': 'La iguana en un bolsillo e iguanacomedy.com al frente',
     'The Iguana Comedy logo and iguanacomedy.com on the front': 'El logo de Iguana Comedy e iguanacomedy.com al frente',
     'The iguana and iguanacomedy.com embroidered on the chest, like a polo logo':

@@ -6,7 +6,7 @@
 {% block head %}{% if schema %}<script type="application/ld+json">{{ schema }}</script>{% endif %}{% endblock %}
 {% block content %}
 <div class="product">
-  <div class="photos">{% for i in product.pictures %}<img src="{% static i %}" alt="{% t lang product.name %}, {% if forloop.first %}{% t lang "Front" %}{% else %}{% t lang "Back" %}{% endif %}" width="1000" height="1000">{% endfor %}</div>
+  <div class="photos">{% for i in product.pictures %}<img src="{% static i %}" alt="{% t lang product.name %}, {% if forloop.last %}{% t lang "Front" %}{% else %}{% t lang "Back" %}{% endif %}" width="1000" height="1000">{% endfor %}</div>
   <form method="post" action="{{ base }}/buy/{{ qs }}" id="buy" data-quote="{{ base }}/quote/" data-later="{% t lang "Shown at checkout" %}">
     {% csrf_token %}<input type="hidden" name="product" value="{{ product.slug }}">
     <h1>{% t lang product.name %}</h1>

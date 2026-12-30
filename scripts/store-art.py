@@ -5,7 +5,7 @@ each edge pixel is split back into the two colours it blends, every colour's cov
 the strongest one wins: edges stay clean and no new colour appears. The web address is set in the club's own lettering,
 cut from the "iguanacomedy" handle on the back of the shirts.
 
-    backend/.venv/bin/python scripts/store-art.py [output folder]     (needs Pillow and numpy)
+    backend/.venv/bin/python scripts/store-art.py [name ...]     (needs Pillow and numpy)
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 HERE = Path(__file__).parent / 'store-art'
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent.parent / 'backend/static/store/print'
+OUT = Path(__file__).parent.parent / 'backend/static/store/print'
 BLACK, WHITE, GREEN, LEAF, ORANGE = (13, 13, 13), (255, 255, 255), (45, 97, 52), (58, 149, 70), (208, 125, 39)
 TEAL, GOLD, GREY, FACEBOOK = (42, 122, 115), (195, 166, 34), (216, 217, 221), (53, 85, 143)
 FLAT = [BLACK, WHITE, GREEN, LEAF, ORANGE, TEAL, GOLD, GREY, FACEBOOK]
@@ -256,18 +256,30 @@ def threads(img):
     table = {BLACK: (0, 0, 0), WHITE: (255, 255, 255), GREEN: (1, 120, 78), ORANGE: (226, 92, 37)}
     keys = list(table)
     pick = np.stack([((a[..., :3].astype(int) - k) ** 2).sum(2) for k in keys], 2).argmin(2)
-    a[..., :3] = np.array([table[k] for k in keys], np.uint8)[pick]
-    a[..., 3] = np.where(a[..., 3] > 127, 255, 0)
-    return Image.fromarray(a, 'RGBA')
+    pick = np.where(a[..., 3] > 127, pick, len(keys)).astype(np.uint8)
+    # A pixel between green and white is nearest to orange: the vote of its neighbours removes those slivers.
+    pick = np.asarray(Image.fromarray(pick).filter(ImageFilter.ModeFilter(9)))
+    colours = np.array([(*table[k], 255) for k in keys] + [(0, 0, 0, 0)], np.uint8)
+    return Image.fromarray(colours[pick], 'RGBA')
 
 
 def stitched(size, head_width, text_width, colour, outline):
     out = Image.new('RGBA', size, (0, 0, 0, 0))
-    top, text = head(head_width, outline), address(text_width, colour, thicker=2)
+    top, text = head(head_width, outline), address(text_width, colour, thicker=1)
     gap = 26
     y = (size[1] - top.height - gap - text.height) // 2
     paste(out, top, size[0] / 2, y)
     paste(out, text, size[0] / 2, y + top.height + gap)
+    return threads(out)
+
+
+def hat():
+    """5.9 x 2 in across the front of the cap: the iguana, then the address."""
+    out = Image.new('RGBA', (1770, 600), (0, 0, 0, 0))
+    top, text = head(600, 12), address(1040, WHITE, thicker=1)
+    left = (1770 - top.width - 30 - text.width) // 2
+    out.alpha_composite(top, (left, (600 - top.height) // 2))
+    out.alpha_composite(text, (left + top.width + 30, (600 - text.height) // 2 + 30))
     return threads(out)
 
 
@@ -295,8 +307,6 @@ def black_front():
     return front
 
 
-HAT = (1650, 750)
-
 def simple(front, colour, middle, below, width):
     """A shirt with nothing on its back carries the address under the logo instead."""
     paste(front, address(round(width * S), colour), middle * S, (below - 235) * S)
@@ -306,15 +316,16 @@ def simple(front, colour, middle, below, width):
 FILES = {
     'white-simple': lambda: simple(white_front(), BLACK, 426, 662, 400),
     'black-simple': lambda: simple(black_front(), WHITE, 290, 672, 270),
+    'yellow-simple': lambda: simple(yellow_front(), BLACK, 1003, 462, 270),
     'white-front': white_front,
     'black-front': black_front,
     'yellow-front': yellow_front,
     'white-back': lambda: shirt_back('white-back', BLACK),
     'black-back': lambda: shirt_back('black-back', WHITE),
     'yellow-back': yellow_back,
-    'stitch-on-white': lambda: stitched((1200, 1200), 800, 1130, BLACK, 0),
-    'stitch-on-black': lambda: stitched((1200, 1200), 800, 1130, WHITE, 14),
-    'hat': lambda: stitched(HAT, 640, 1500, WHITE, 12),
+    'stitch-on-white-2': lambda: stitched((1200, 1200), 800, 1130, BLACK, 0),
+    'stitch-on-black-2': lambda: stitched((1200, 1200), 800, 1130, WHITE, 14),
+    'hat-2': hat,
     'sticker-pocket': lambda: sticker(load('black-front'), 5),
     'sticker-logo': lambda: sticker(load('white-front'), 4),
     'sticker-laugh': lambda: sticker(load('yellow-back').crop((0, 290, 1276, 760)), 2.6),
@@ -328,6 +339,7 @@ def write(name):
 
 
 if __name__ == '__main__':
+    NAMES = sys.argv[1:] or list(FILES)
     OUT.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(2) as pool:
-        print(*pool.map(write, FILES), sep='\n')
+        print(*pool.map(write, NAMES), sep='\n')
