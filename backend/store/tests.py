@@ -50,6 +50,7 @@ class CatalogTests(TestCase):
                 self.assertTrue((STATIC / f'store/print/{f["art"]}.png').is_file(), f['art'])
             for picture in catalog.pictures(product):
                 self.assertTrue((STATIC / picture).is_file(), picture)
+                self.assertTrue((STATIC / catalog.small(picture)).is_file(), 'run scripts/store-mockups.py small')
 
     def test_everything_shown_has_spanish(self):
         words = {w for p in catalog.PRODUCTS.values() for w in (p['name'], p['colour'], *p['spec']) if w}

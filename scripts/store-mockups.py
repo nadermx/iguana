@@ -1,5 +1,6 @@
 """Product pictures for the store: Printful draws our print files on its own photos, and we keep the ones we show.
 
+    python3 scripts/store-mockups.py small       (only the 600 px copies in img/small, needs Pillow)
     python3 scripts/store-mockups.py [slug ...]        (print files must already be live on store.iguanacomedy.com)
 
 Reads the variants and files from backend/store/catalog.py. The token only draws mockups here; nothing is ordered.
@@ -74,8 +75,20 @@ def save(slug, key):
         print(path.name, placement)
 
 
+def shrink():
+    from PIL import Image
+
+    (OUT / 'small').mkdir(exist_ok=True)
+    for path in OUT.glob('*.jpg'):
+        Image.open(path).convert('RGB').resize((600, 600), Image.LANCZOS).save(
+            OUT / 'small' / path.name, quality=80, optimize=True, progressive=True)
+
+
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
+    if sys.argv[1:] == ['small']:
+        sys.exit(shrink())
     slugs = sys.argv[1:] or list(catalog.PRODUCTS)
     for slug in slugs:
         save(slug, start(catalog.PRODUCTS[slug]))
+    shrink()

@@ -159,6 +159,11 @@ def pictures(product):
     return [back, front] if len(product['files']) == 2 else [front]
 
 
+def small(picture):
+    """The 600 px copy the cards and the emails show; the product page has the full one."""
+    return picture.replace('store/img/', 'store/img/small/')
+
+
 def currency(country):
     return 'mxn' if country == 'MX' else 'usd'
 

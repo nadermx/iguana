@@ -62,7 +62,8 @@ def root(request):
 
 def card(product, country, size=None):
     size = size or next(iter(product['variants']))
-    return {**product, 'pictures': catalog.pictures(product), 'cents': catalog.price_cents(product, size, country)}
+    pictures = catalog.pictures(product)
+    return {**product, 'pictures': pictures, 'small': [catalog.small(p) for p in pictures], 'cents': catalog.price_cents(product, size, country)}
 
 
 def page(request, template, **context):
