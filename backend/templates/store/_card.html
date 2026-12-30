@@ -1,5 +1,5 @@
 {% load static showtime %}<a class="card" href="{{ base }}/p/{{ p.slug }}/{{ qs }}">
-  <span class="pic"><img src="{% static p.pictures.0 %}?v=3" alt="{% t lang p.name %}{% if p.colour %}, {% t lang p.colour %}{% endif %}" width="600" height="600" loading="lazy">{% if p.pictures.1 %}<img class="flip" src="{% static p.pictures.1 %}?v=2" alt="" width="600" height="600" loading="lazy">{% endif %}</span>
+  <span class="pic"><img src="{% static p.pictures.0 %}?v=4" alt="{% t lang p.name %}{% if p.colour %}, {% t lang p.colour %}{% endif %}" width="600" height="600" loading="lazy">{% if p.pictures.1 %}<img class="flip" src="{% static p.pictures.1 %}?v=2" alt="" width="600" height="600" loading="lazy">{% endif %}</span>
   <span class="name">{% t lang p.name %}</span>
   <span class="meta">{% if p.colour %}{% t lang p.colour %} · {% endif %}<b>{{ p.cents|money:currency }}</b></span>
 </a>

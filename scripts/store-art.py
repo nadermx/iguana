@@ -320,8 +320,13 @@ def nested(one, two, gap):
 def hat(kind, colour=WHITE):
     """5.9 x 2 in across the front of the cap: the iguana, or the club's name on one line or two. No address (owner)."""
     if kind == 'guy':
-        art = whole_iguana()
-        art = outlined(art.resize((round(art.width * 550 / art.height), 550), Image.LANCZOS), 11)
+        # From the waist up: 2 in is all the height a cap has, and the whole iguana came out too small in it (owner).
+        art = load('yellow-front').crop((0, 800, 1000, 1505))
+        keep = Image.new('L', art.size, 0)
+        ImageDraw.Draw(keep).ellipse((-900, -1800, 1760, art.height), fill=255)
+        art.putalpha(ImageChops.multiply(art.getchannel('A'), keep))
+        art = trim(art)
+        art = outlined(trim(enlarge(art, 566 / art.height)), 11)
     else:
         name = trim(tint(load('yellow-front').crop((860, 235, 1140, 460)), BLACK))
         ink = (np.asarray(name.getchannel('A')) > 60).sum(1)
@@ -375,7 +380,7 @@ FILES = {
     'chest-mic-on-white': lambda: chest(0),
     'chest-mic-on-black': lambda: chest(14),
     'hat-line': lambda: hat('line'),
-    'hat-mic': lambda: hat('guy'),
+    'hat-mic-2': lambda: hat('guy'),
     'hat-two-lines-2': lambda: hat('two'),
     'hat-line-green': lambda: hat('line', GREEN),
     'hat-two-lines-green': lambda: hat('two', GREEN),

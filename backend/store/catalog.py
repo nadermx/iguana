@@ -75,7 +75,7 @@ PRODUCTS = {p['slug']: p for p in [
     _laugh('yellow', 'Yellow', _YELLOW, 'The iguana at the microphone on the front'),
     _laugh('black', 'Black', _BLACK, 'The iguana in a pocket on the front'),
     _laugh('white', 'White', _WHITE, 'The Iguana Comedy logo on the front'),
-    _hat('guy', 'Iguana Hat', 'The iguana at the microphone embroidered on the front', 'hat-mic'),
+    _hat('guy', 'Iguana Hat', 'The iguana at the microphone embroidered on the front', 'hat-mic-2'),
     *_name_hats('line', 'Iguana Comedy Hat, one line', 'Iguana Comedy embroidered on the front in one line',
                 'hat-line', 'hat-line-green'),
     *_name_hats('two-lines', 'Iguana Comedy Hat, two lines', 'Iguana Comedy embroidered on the front in two lines',
