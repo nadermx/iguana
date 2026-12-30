@@ -149,7 +149,7 @@ def send_to_printful(order):
         order.save(update_fields=['error', 'updated_at'])
         return False
     order.printful_id = str(remote['id'])
-    order.printful_cost_usd = Decimal(str((remote.get('costs') or {}).get('total') or 0))
+    order.printful_cost = Decimal(str((remote.get('costs') or {}).get('total') or 0))
     order.status, order.error, order.alerted = StoreOrder.SENT, '', False
     order.save()
     return True

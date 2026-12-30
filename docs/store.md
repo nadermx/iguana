@@ -44,7 +44,7 @@ tax (2.01 on a California shirt) until it holds a resale certificate, and that c
 | I Guana Laugh tee, printed both sides | 29 | 580 |
 | Stitched tee | 26 | 520 |
 | Mic, Pocket and Logo tees, nothing on the back | 24 | 480 |
-| Trucker hats: the iguana, the name on one line, the name on two | 32 | 640 |
+| Trucker hats: the iguana, the name on one line or two in white or green | 32 | 640 |
 | Stickers, 3 / 4 / 5.5 in | 5 / 6 / 7 | 100 / 120 / 140 |
 
 Mexico is charged in pesos at a fixed 20 per dollar (`MXN_PER_USD`; the market was 19.92), everybody else in dollars. The EU, UK
@@ -55,9 +55,12 @@ and Norway pay more because Printful bills us VAT there. Brazil is left out: it 
 
 `scripts/store-art/` holds the club's shirt pages; `scripts/store-art.py` turns them into 300 dpi print files in
 `backend/static/store/print/`. iguanacomedy.com is set from the lettering in the club's own handle. It goes on shirt BACKS
-and stickers only: fronts, stitched shirts and hats do not carry it, and the stitched shirts have no words at all (owner,
+and on two of the stickers (not the logo one): fronts, stitched shirts and hats do not carry it, and the stitched shirts have no words at all (owner,
 2026-12-30).
 
+- 🚨 The club's pages are drawn for the whole shirt (about 20 in wide), Printful's area is 12 x 16 in. Size art in inches from
+  the club's shirt photos, never by fitting the page to the area: that made everything 40% too small. The larger front area
+  (15 x 18 in) costs 5.95 more a shirt. A hat takes 5.9 x 2 in, no taller.
 - Changed art gets a NEW file name (`front`, then `front-2`): Printful caches a file by its address.
 - The yellow page ran off the bottom of the shirt, where Printful cannot print. The iguana's legs and tail come from the same
   drawing on the white shirt, and the tail on the back rises from a line above the address.

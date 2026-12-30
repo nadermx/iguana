@@ -34,7 +34,8 @@ class StoreOrder(models.Model):
     state = models.CharField(max_length=100, blank=True)
     zip_code = models.CharField(max_length=20, blank=True)
     printful_id = models.CharField(max_length=30, blank=True)
-    printful_cost_usd = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    # In the currency our Printful store is billed in: pesos.
+    printful_cost = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     tracking = models.JSONField(default=list, blank=True)  # [{"number", "url"}], one per parcel
     error = models.TextField(blank=True)
     alerted = models.BooleanField(default=False)

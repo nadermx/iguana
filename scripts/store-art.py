@@ -175,45 +175,68 @@ def page():
     return Image.new('RGBA', (W, H), (0, 0, 0, 0))
 
 
-def smooth_icons(name, box):
-    """The Instagram mark is a gradient, so it is enlarged as a picture instead."""
-    crop = load(name).crop(box)
-    return crop.resize((round(crop.width * S), round(crop.height * S)), Image.LANCZOS)
+IN = 300  # px per inch
+
+
+def piece(name, box, k):
+    return trim(enlarge(trim(load(name).crop(box)), k))  # trimmed first: the margins cost gigabytes
+
+
+def stack(parts, top=0):
+    """Centre the parts one under another: [(picture, gap below in inches)]."""
+    out, y = page(), top
+    for art, gap in parts:
+        paste(out, art, W / 2, y)
+        y += art.height + round(gap * IN)
+    if y > H:
+        raise SystemExit(f'the back is {y - H} px too tall for the print area')
+    return out
 
 
 def shirt_back(name, colour):
+    """Sized as on the club's photos, where the words run about 11 in across the back."""
+    k, icon = 4.8, (495, 1395, 570, 1465)
     art = load(name)
-    box = (495, 1395, 570, 1465)
-    cut = art.copy()
-    cut.paste((0, 0, 0, 0), box)
-    up = 290
-    out = page()
-    big = enlarge(cut.crop((0, up, 1276, 1550)), S)
-    out.alpha_composite(big, (0, 0))
-    out.alpha_composite(smooth_icons(name, box), (round(box[0] * S), round((box[1] - up) * S)))
-    paste(out, address(1900, colour), 620 * S, (1575 - up) * S)
-    return out
+    handles = art.crop((390, 1395, 870, 1550))
+    handles.paste((0, 0, 0, 0), (icon[0] - 390, 0, icon[2] - 390, icon[3] - icon[1]))
+    big = enlarge(handles, k)
+    # The Instagram mark is a gradient, so it is enlarged as a picture instead.
+    mark = art.crop(icon)
+    big.alpha_composite(mark.resize((round(mark.width * k), round(mark.height * k)), Image.LANCZOS),
+                        (round((icon[0] - 390) * k), 0))
+    return stack([(piece(name, (0, 290, 1276, 760), k), 0.9), (piece(name, (0, 1150, 1276, 1330), k), 0.5),
+                  (trim(big), 0.4), (address(2500, colour), 0)])
 
 
 def yellow_back():
-    art = load('yellow-back')
-    up = 290
-    out = page()
-    out.alpha_composite(enlarge(art.crop((0, up, 1276, 1120)), S), (0, 0))
-    # The page cut the tail straight across. A shirt has no page edge there, so it rises from a brush line.
-    top = round((1165 - up) * S)
-    tail = enlarge(art.crop((0, 1180, 1276, 1651)), 0.86 * S)
-    foot = top + tail.height
-    paste(out, tail, 633 * S - 20, top)
-    line = Image.new('RGBA', (W, 60), (0, 0, 0, 0))
-    ImageDraw.Draw(line).polygon([(1010, 16), (1500, 6), (2560, 2), (2578, 14), (2560, 28), (1700, 36), (1024, 44), (1004, 32)],
+    """The page cut the tail straight across. A shirt has no page edge there, so it rises from a brush line."""
+    k = 4.2
+    tail = piece('yellow-back', (0, 1180, 1276, 1651), 2.4)
+    line = Image.new('RGBA', (1600, 46), (0, 0, 0, 0))
+    ImageDraw.Draw(line).polygon([(10, 16), (500, 6), (1560, 2), (1578, 14), (1560, 28), (700, 36), (24, 44), (4, 32)],
                                  fill=(*BLACK, 255))
-    out.alpha_composite(line, (0, foot - 14))
-    paste(out, address(1900, BLACK), 633 * S, foot + 60)
-    return out
+    foot = Image.new('RGBA', (1600, tail.height + 32), (0, 0, 0, 0))
+    paste(foot, tail, 780, 0)
+    foot.alpha_composite(line, (0, tail.height - 14))
+    return stack([(piece('yellow-back', (0, 290, 1276, 760), k), 0.4), (piece('yellow-back', (0, 840, 1276, 1030), k), 0.25),
+                  (piece('yellow-back', (0, 1040, 1276, 1115), k), 0.35), (foot, 0.15), (address(2300, BLACK), 0)])
 
 
-def yellow_front():
+def smooth(img, colours, radius):
+    """Round off the steps left by a big enlargement: each pixel takes the colour its neighbourhood has most of."""
+    a = np.asarray(img)
+    near = np.stack([((a[..., :3].astype(int) - c) ** 2).sum(2) for c in colours], 2).argmin(2)
+    near[a[..., 3] < 128] = len(colours)
+    best = np.zeros(near.shape, np.uint8)
+    pick = np.full(near.shape, len(colours), np.uint8)
+    for n in range(len(colours) + 1):
+        share = np.asarray(Image.fromarray(((near == n) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius)))
+        win = share > best
+        best[win], pick[win] = share[win], n
+    return Image.fromarray(np.array([(*c, 255) for c in colours] + [(0, 0, 0, 0)], np.uint8)[pick], 'RGBA')
+
+
+def whole_iguana():
     """The page cropped the iguana at the waist. The same drawing is whole in the white shirt's art, so its legs,
     tail and microphone stand are added from there: Printful cannot print down to the hem as the page assumed."""
     art, small = load('yellow-front'), load('white-front')
@@ -221,17 +244,23 @@ def yellow_front():
     whole = Image.new('RGBA', (round(1400 * S), round(1180 * S)), (0, 0, 0, 0))  # from y 800 of the page down
     # Glasses: x 42 to 381, top 844 on this page; x 412 to 485, top 395 on the small one.
     legs = only(small.crop((380, 560, 610, 640)), [BLACK, WHITE, GREEN, LEAF, ORANGE, TEAL])
-    big = enlarge(legs, k * S, soft=3)
+    big = smooth(enlarge(legs, k * S, soft=3), [BLACK, WHITE, GREEN, LEAF, ORANGE, TEAL], 16)
     x, y = (left + 42 + (380 - 412) * k) * S, (844 + (560 - 395) * k - 800) * S
     skip = round((split - 806) * S - y)  # six px under the page's own drawing, so no seam shows
     whole.alpha_composite(big.crop((0, skip, big.width, big.height)), (round(x), round(y) + skip))
     whole.alpha_composite(enlarge(art.crop((0, 800, 1276, split)), S), (round(left * S), 0))
     whole = trim(whole)
-    whole = whole.resize((round(whole.width * 0.86), round(whole.height * 0.86)), Image.LANCZOS)
+    return whole
+
+
+def yellow_front():
+    whole = whole_iguana()
+    k = 12 * IN / whole.height  # 12 in tall, centred, its feet at the bottom of the print area
+    whole = whole.resize((round(whole.width * k), 12 * IN), Image.LANCZOS)
     out = page()
-    logo = enlarge(art.crop((860, 235, 1140, 460)), S)
-    out.alpha_composite(logo, (round(860 * S), 0))
-    out.alpha_composite(whole, (60, H - whole.height - 120))
+    logo = piece('yellow-front', (860, 235, 1140, 460), 3.8 * IN / 243)
+    out.alpha_composite(logo, (W - logo.width, round(0.4 * IN)))
+    paste(out, whole, W / 2, H - whole.height)
     return out
 
 
@@ -240,8 +269,10 @@ def head(width, outline=0):
     crop = only(load('yellow-front').crop((36, 820, 572, 1092)), [BLACK, GREEN, ORANGE, WHITE])
     crop.paste((0, 0, 0, 0), (450, 240, 536, 272))  # the shoulder and the last spike of the crest
     big = trim(enlarge(crop, width / 525))
-    if not outline:
-        return big
+    return outlined(big, outline) if outline else big
+
+
+def outlined(big, outline):
     room = Image.new('RGBA', (big.width + 4 * outline, big.height + 4 * outline), (0, 0, 0, 0))
     room.paste(big, (2 * outline, 2 * outline))
     back = tint(room, WHITE)
@@ -253,7 +284,8 @@ def head(width, outline=0):
 def threads(img):
     """Printful's own thread colours, hard edges."""
     a = np.asarray(img).copy()
-    table = {BLACK: (0, 0, 0), WHITE: (255, 255, 255), GREEN: (1, 120, 78), ORANGE: (226, 92, 37)}
+    light = (123, 163, 90)  # the arms and the tail's bands
+    table = {BLACK: (0, 0, 0), WHITE: (255, 255, 255), GREEN: (1, 120, 78), ORANGE: (226, 92, 37), LEAF: light, TEAL: light}
     keys = list(table)
     pick = np.stack([((a[..., :3].astype(int) - k) ** 2).sum(2) for k in keys], 2).argmin(2)
     pick = np.where(a[..., 3] > 127, pick, len(keys)).astype(np.uint8)
@@ -270,65 +302,91 @@ def chest(outline):
     return threads(out)
 
 
-def hat(kind):
+def nested(one, two, gap):
+    """The second word pushed up under the first, at the sideways shift where it fits closest."""
+    def edge(img, last):
+        on = np.asarray(img.getchannel('A')) > 60
+        if last:
+            return np.where(on.any(0), on.shape[0] - on[::-1].argmax(0), -9999)
+        return np.where(on.any(0), on.argmax(0), 9999)
+
+    foot, top, best = edge(one, True), edge(two, False), None
+    for shift in range(-150, 260, 10):
+        a, b = max(shift, 0), min(one.width, two.width + shift)
+        down = int((foot[a:b] - top[a - shift:b - shift]).max()) + gap
+        if best is None or down < best[0]:
+            best = down, shift
+    down, shift = best
+    out = Image.new('RGBA', (3000, 3000), (0, 0, 0, 0))
+    out.alpha_composite(one, (300, 0))
+    out.alpha_composite(two, (300 + shift, down))
+    return trim(out)
+
+
+def hat(kind, colour=WHITE):
     """5.9 x 2 in across the front of the cap: the iguana, or the club's name on one line or two. No address (owner)."""
     if kind == 'guy':
-        art = head(960, 16)
+        art = whole_iguana()
+        art = outlined(art.resize((round(art.width * 550 / art.height), 550), Image.LANCZOS), 11)
     else:
         name = trim(tint(load('yellow-front').crop((860, 235, 1140, 460)), BLACK))
+        ink = (np.asarray(name.getchannel('A')) > 60).sum(1)
+        split = 40 + int(ink[40:-40].argmin())  # the emptiest row between the two words
+        one, two = [trim(enlarge(trim(drop_strays(name.crop(box))), 6, [BLACK])) for box in (
+            (0, 0, name.width, split), (0, split, name.width, name.height))]
         if kind == 'line':
-            ink = (np.asarray(name.getchannel('A')) > 60).sum(1)
-            split = 40 + int(ink[40:-40].argmin())  # the emptiest row between the two words
-            words = [trim(drop_strays(name.crop(box))) for box in (
-                (0, 0, name.width, split), (0, split, name.width, name.height))]
-            name = Image.new('RGBA', (words[0].width + 22 + words[1].width, max(w.height for w in words)), (0, 0, 0, 0))
-            name.alpha_composite(words[0], (0, 0))
-            name.alpha_composite(words[1], (words[0].width + 22, 0))
-        scale = min(1700 / name.width, 560 / name.height)
-        art = tint(enlarge(name, scale, [BLACK]), WHITE)
+            name = Image.new('RGBA', (one.width + 130 + two.width, max(one.height, two.height)), (0, 0, 0, 0))
+            name.alpha_composite(one, (0, 0))
+            name.alpha_composite(two, (one.width + 130, 0))
+            art = name.resize((1700, round(name.height * 1700 / name.width)), Image.LANCZOS)
+        else:
+            name = nested(one, two, 40)
+            # 2 in is all the height there is, so the letters grow sideways too.
+            art = name.resize((round(name.width * 590 / name.height * 1.3), 590), Image.LANCZOS)
+        art = tint(art, colour)
     out = Image.new('RGBA', (1770, 600), (0, 0, 0, 0))
     out.alpha_composite(art, ((1770 - art.width) // 2, (600 - art.height) // 2))
     return threads(out)
 
 
-def sticker(art, scale, share=0.96, gap=40):
+def sticker(art, scale, share=0.96, gap=40, url=True):
     big = trim(enlarge(trim(art), scale))
-    text = address(round(big.width * share), BLACK)
-    out = Image.new('RGBA', (big.width, big.height + gap + text.height), (0, 0, 0, 0))
-    out.alpha_composite(big)
-    paste(out, text, out.width / 2, big.height + gap)
+    out = big
+    if url:
+        text = address(round(big.width * share), BLACK)
+        out = Image.new('RGBA', (big.width, big.height + gap + text.height), (0, 0, 0, 0))
+        out.alpha_composite(big)
+        paste(out, text, out.width / 2, big.height + gap)
     side = max(out.size)
     square = Image.new('RGBA', (side + 60, side + 60), (0, 0, 0, 0))
     square.alpha_composite(out, ((square.width - out.width) // 2, (square.height - out.height) // 2))
     return square
 
 
-def white_front():
-    front = page()
-    front.alpha_composite(enlarge(load('white-front').crop((0, 235, 1276, 760)), S))
-    return front
-
-
-def black_front():
-    front = page()
-    front.alpha_composite(enlarge(load('black-front').crop((0, 235, 1276, 760)), S))
-    return front
+def chest_print(name, inches, top):
+    """On the wearer's right, as on the club's photos; Printful cannot print further out than the edge of its area."""
+    art = load(name).crop((0, 235, 1276, 760))
+    out = page()
+    out.alpha_composite(piece(name, (0, 235, 1276, 760), inches * IN / trim(art).width), (0, round(top * IN)))
+    return out
 
 
 FILES = {
-    'white-front': white_front,
-    'black-front': black_front,
-    'yellow-front': yellow_front,
-    'white-back': lambda: shirt_back('white-back', BLACK),
-    'black-back': lambda: shirt_back('black-back', WHITE),
-    'yellow-back': yellow_back,
+    'white-front-2': lambda: chest_print('white-front', 6.5, 2.2),
+    'black-front-2': lambda: chest_print('black-front', 4.2, 2),
+    'yellow-front-2': yellow_front,
+    'white-back-2': lambda: shirt_back('white-back', BLACK),
+    'black-back-2': lambda: shirt_back('black-back', WHITE),
+    'yellow-back-2': yellow_back,
     'chest-on-white': lambda: chest(0),
     'chest-on-black': lambda: chest(14),
     'hat-line': lambda: hat('line'),
-    'hat-guy': lambda: hat('guy'),
-    'hat-two-lines': lambda: hat('two'),
+    'hat-mic': lambda: hat('guy'),
+    'hat-two-lines-2': lambda: hat('two'),
+    'hat-line-green': lambda: hat('line', GREEN),
+    'hat-two-lines-green': lambda: hat('two', GREEN),
     'sticker-pocket': lambda: sticker(load('black-front'), 5),
-    'sticker-logo': lambda: sticker(load('white-front'), 4),
+    'sticker-logo-2': lambda: sticker(load('white-front'), 4, url=False),
     'sticker-laugh': lambda: sticker(load('yellow-back').crop((0, 290, 1276, 760)), 2.6),
 }
 

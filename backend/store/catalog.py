@@ -35,7 +35,7 @@ def _tee(slug, name, colour, variants, price, cost, spec, files, options=()):
 def _laugh(colour_slug, colour, variants, front):
     return _tee(f'tee-laugh-{colour_slug}', 'I Guana Laugh Tee', colour, variants, '29', '17.87',
                 [front, 'I Guana Laugh and iguanacomedy.com on the back'],
-                [{'type': 'front', 'art': f'{colour_slug}-front'}, {'type': 'back', 'art': f'{colour_slug}-back'}])
+                [{'type': 'front', 'art': f'{colour_slug}-front-2'}, {'type': 'back', 'art': f'{colour_slug}-back-2'}])
 
 
 def _stitched(colour_slug, colour, variants):
@@ -45,24 +45,29 @@ def _stitched(colour_slug, colour, variants):
                 [{'id': 'embroidery_type', 'value': 'flat'}, {'id': 'thread_colors_chest_left', 'value': _THREADS}])
 
 
-def _hat(slug, name, front):
+def _hat(slug, name, front, art, colour='Black / White'):
     return {
-        'slug': f'hat-{slug}', 'kind': 'hat', 'name': name, 'colour': 'Black / White', 'price': D('32'), 'floor': D('6'),
+        'slug': f'hat-{slug}', 'kind': 'hat', 'name': name, 'colour': colour, 'price': D('32'), 'floor': D('6'),
         'variants': {'One size': 11420}, 'cost': {'One size': D('18.25')}, 'extra': {}, 'chart': None, 'not_to': ('UA',),
         'spec': [front, 'Richardson 112, the classic trucker', 'Adjustable snapback, one size fits most', 'Made to order'],
-        'files': [{'type': 'embroidery_front_large', 'art': f'hat-{slug}'}],
-        'options': [{'id': 'embroidery_type', 'value': 'flat'}, {'id': 'thread_colors_front_large', 'value': _THREADS}],
+        'files': [{'type': 'embroidery_front_large', 'art': art}],
+        'options': [{'id': 'embroidery_type', 'value': 'flat'},
+                    {'id': 'thread_colors_front_large', 'value': [*_THREADS, '#7BA35A']}],
     }
 
 
-def _sticker(slug, name):
+def _name_hats(slug, name, front, white, green):
+    return [_hat(slug, name, front, white, 'White letters'), _hat(f'{slug}-green', name, front, green, 'Green letters')]
+
+
+def _sticker(slug, name, art=None):
     return {
         'slug': f'sticker-{slug}', 'kind': 'sticker', 'name': name, 'colour': '', 'price': D('5'), 'floor': D('1.50'),
         'variants': {'3 in': 10163, '4 in': 10164, '5.5 in': 10165},
         'cost': {'3 in': D('2.34'), '4 in': D('2.54'), '5.5 in': D('2.74')},
         'extra': {'4 in': D('1'), '5.5 in': D('2')}, 'chart': None,
         'spec': ['Vinyl, cut to shape with a white border', "The size is the sticker's longest side", 'Made to order'],
-        'files': [{'type': 'default', 'art': f'sticker-{slug}'}], 'options': [],
+        'files': [{'type': 'default', 'art': art or f'sticker-{slug}'}], 'options': [],
     }
 
 
@@ -70,22 +75,24 @@ PRODUCTS = {p['slug']: p for p in [
     _laugh('yellow', 'Yellow', _YELLOW, 'The iguana at the microphone on the front'),
     _laugh('black', 'Black', _BLACK, 'The iguana in a pocket on the front'),
     _laugh('white', 'White', _WHITE, 'The Iguana Comedy logo on the front'),
-    _hat('guy', 'Iguana Hat', 'The iguana embroidered on the front'),
-    _hat('line', 'Iguana Comedy Hat, one line', 'Iguana Comedy embroidered on the front in one line'),
-    _hat('two-lines', 'Iguana Comedy Hat, two lines', 'Iguana Comedy embroidered on the front in two lines'),
+    _hat('guy', 'Iguana Hat', 'The iguana at the microphone embroidered on the front', 'hat-mic'),
+    *_name_hats('line', 'Iguana Comedy Hat, one line', 'Iguana Comedy embroidered on the front in one line',
+                'hat-line', 'hat-line-green'),
+    *_name_hats('two-lines', 'Iguana Comedy Hat, two lines', 'Iguana Comedy embroidered on the front in two lines',
+                'hat-two-lines-2', 'hat-two-lines-green'),
     _tee('tee-mic-yellow', 'Iguana Mic Tee', 'Yellow', _YELLOW, '24', '11.92',
          ['The iguana at the microphone on the front', 'Nothing on the back'],
-         [{'type': 'front', 'art': 'yellow-front'}]),
+         [{'type': 'front', 'art': 'yellow-front-2'}]),
     _tee('tee-pocket-black', 'Pocket Iguana Tee', 'Black', _BLACK, '24', '11.92',
          ['The iguana in a pocket on the front', 'Nothing on the back'],
-         [{'type': 'front', 'art': 'black-front'}]),
+         [{'type': 'front', 'art': 'black-front-2'}]),
     _tee('tee-logo-white', 'Iguana Logo Tee', 'White', _WHITE, '24', '11.92',
          ['The Iguana Comedy logo on the front', 'Nothing on the back'],
-         [{'type': 'front', 'art': 'white-front'}]),
+         [{'type': 'front', 'art': 'white-front-2'}]),
     _stitched('black', 'Black', _BLACK),
     _stitched('white', 'White', _WHITE),
     _sticker('pocket', 'Pocket Iguana Sticker'),
-    _sticker('logo', 'Iguana Logo Sticker'),
+    _sticker('logo', 'Iguana Logo Sticker', 'sticker-logo-2'),
     _sticker('laugh', 'I Guana Laugh Sticker'),
 ]}
 
