@@ -25,13 +25,13 @@ for (const [lang, width] of [["en", 320], ["es", 390], ["en", 1280], ["es", 1280
     if (shots) await page.screenshot({ path: `${shots}/store-${lang}-${width}-${name}.png`, fullPage: true });
   };
   await page.goto(`${base}/?lang=${lang}`);
-  check((await page.locator(".card").count()) >= 12, `${lang} ${width} shows the whole range`);
+  check((await page.locator(".card").count()) >= 35, `${lang} ${width} shows the whole range`);
   await look("home");
   await page.goto(`${base}/p/tee-laugh-yellow/?lang=${lang}`);
   await page.selectOption("select[name=country]", "MX");
   await page.selectOption("select[name=size]", "2XL");
-  await page.waitForFunction(() => document.getElementById("qPrice").textContent === "620 MXN", null, { timeout: 15000 })
-    .then(() => check(true, `${lang} ${width} 2XL to Mexico is 620 MXN`), () => check(false, `${lang} ${width} price did not update`));
+  await page.waitForFunction(() => document.getElementById("qPrice").textContent === "580 MXN", null, { timeout: 15000 })
+    .then(() => check(true, `${lang} ${width} 2XL to Mexico is 580 MXN`), () => check(false, `${lang} ${width} price did not update`));
   await look("product");
   await page.click("button.second");
   await page.waitForURL(/\/cart\//);

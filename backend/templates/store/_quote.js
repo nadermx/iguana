@@ -10,7 +10,15 @@
       document.querySelectorAll('.each').forEach(function (e, i) { e.textContent = d.lines[i]; });
     }).catch(function () { set('qShipping', form.dataset.later); set('qTotal', form.dataset.later); });
   }
-  form.addEventListener('change', update);
+  form.addEventListener('change', function (e) {
+    // The US gets a shirt of its own: show its pictures and sizes when the country crosses that line.
+    if (e.target.name === 'country' && form.dataset.shirt && (e.target.value === 'US') !== (form.dataset.shirt === 'US')) {
+      var q = new URLSearchParams(location.search), size = form.querySelector('[name=size]');
+      q.set('country', e.target.value); if (size) q.set('size', size.value);
+      location.search = q; return;
+    }
+    update();
+  });
   // One press is enough; coming back from the payment page with the back button enables them again.
   form.addEventListener('submit', function () { setTimeout(function () { lock(true); }, 0); });
   window.addEventListener('pageshow', function () { lock(false); });

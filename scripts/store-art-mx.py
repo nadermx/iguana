@@ -2,6 +2,7 @@
 
 Their canvas starts 1 cm under the collar on the front and 3 cm under it on the back. The 12 x 16 in page goes in
 the middle of it, DROP cm down. Names come from store/catalog.py: run it again whenever the art there changes.
+They have no yellow in the shirt we use, so those stay with Printful.
 
     backend/.venv/bin/python scripts/store-art-mx.py
 """
@@ -18,7 +19,7 @@ DROP = {'front': 4, 'back': 3}
 sys.path.insert(0, str(Path(__file__).parent.parent / 'backend'))
 from store import catalog  # noqa: E402
 
-sides = {f['art']: f['type'] for p in catalog.PRODUCTS.values() if p['kind'] == 'tee' for f in p['files'] if f['type'] in DROP}
+sides = {f['art']: f['type'] for p in catalog.PRODUCTS.values() if p['kind'] == 'tee' and p['colour'] != 'Yellow' for f in p['files'] if f['type'] in DROP}
 for name, side in sides.items():
     art = Image.open(PRINT / f'{name}.png').convert('RGBA')
     canvas = Image.new('RGBA', CANVAS, (0, 0, 0, 0))

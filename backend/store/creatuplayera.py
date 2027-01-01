@@ -15,9 +15,9 @@ from . import catalog
 
 URL = 'https://api-sl-2-2.custom-gateway.net/order'
 SHIPPING_MXN = D('168')   # one parcel anywhere in Mexico, up to 5 kg
-MAX_SHIRTS = 15           # 155 g each plus the bag, well inside the 5 kg
-# Yazbek C0200, 155 g cotton: our colour -> theirs, our size -> the end of the SKU and their name for it.
-COLOURS = {'Yellow': ('CAN', 'Canario'), 'Black': ('NEG', 'Negro'), 'White': ('BCO', 'Blanco')}
+MAX_SHIRTS = 15           # 153 g each plus the bag, well inside the 5 kg
+# Gildan 64000, the shirt Printful also uses for Mexico, so one size chart is right for both. They do not stock it in yellow.
+COLOURS = {'Black': ('NEG', 'Negro'), 'White': ('BCO', 'Blanco')}
 SIZES = {'S': ('10S', 'Chica'), 'M': ('20M', 'Mediana'), 'L': ('30L', 'Grande'), 'XL': ('31L', 'Extra Grande'),
          '2XL': ('32L', 'Doble Extragrande')}
 AREAS = {'front': 'Frente', 'back': 'Espalda'}
@@ -33,8 +33,10 @@ def enabled():
 
 
 def can_make(lines, country):
-    """Every line has to be a printed shirt in a size they stock: one order is never split between two printers."""
+    """Every line has to be a printed shirt they stock: one order is never split between two printers. They also take a SKU
+    only once per order, so two designs on the same shirt and size go to Printful."""
     return (enabled() and country == 'MX' and sum(q for _, _, q in lines) <= MAX_SHIRTS
+            and len({(p['colour'], size) for p, size, _ in lines}) == len(lines)
             and all(p['kind'] == 'tee' and p['colour'] in COLOURS and size in SIZES
                     and all(f['type'] in AREAS for f in p['files']) for p, size, _ in lines))
 
@@ -64,12 +66,12 @@ def order_body(order):
     for line in order.lines:
         product = catalog.PRODUCTS[line['product']]
         (code, colour), (end, size) = COLOURS[product['colour']], SIZES[line['size']]
-        sku = f'000-S1-200-{code}-{end}'
+        sku = f'000-S1-6400-{code}-{end}'
         n = len(items)
         items[n] = {
             'sku': sku, 'external_ref': f'{order.number}-{n}', 'quantity': str(line['quantity']),
-            'description': 'C0200 Playera para hombre peso medio YAZBEK', 'colour': colour, 'size': size, 'type': '5',
-            'external_thumbnail_url': f'{settings.STORE_URL}/static/{catalog.pictures(product)[0]}',
+            'description': 'C06400 Playera algodón peinado para hombre GILDAN', 'colour': colour, 'size': size, 'type': '5',
+            'external_thumbnail_url': f'{settings.STORE_URL}/static/{catalog.pictures(catalog.local(product, "MX"))[0]}',
             'attributes': [{'name': AREAS[f['type']], 'value': f'{settings.STORE_URL}/static/store/print/ctp-{f["art"]}.png'}
                            for f in product['files']]}
     return {

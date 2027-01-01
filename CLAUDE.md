@@ -429,8 +429,9 @@ optional there (`settings.OPTIONAL_EMAIL_FORMS`) and the alert goes to Andrew an
 
 ### The merch store (detail: `docs/store.md`)
 
-- Printful makes it, Stripe Checkout takes the money, `backend/store/catalog.py` is the whole catalogue. 🚨 It sells
-  nothing until Iguana's OWN Printful token is at `~/.credentials/printful/iguanacomedy/api_token`; never use Yout's.
+- Printful makes it, Stripe Checkout takes the money, `backend/store/catalog.py` is the whole catalogue. Open
+  since 2026-12-31, on Iguana's OWN Printful token (`~/.credentials/printful/iguanacomedy/api_token`); 🚨 never use Yout's.
+- Shirts outside the US are a cheaper Gildan 64000 (`catalog.local`).
 - Mexico pays pesos, everyone else dollars. Changed art gets a new file name, because Printful caches by address.
 
 ### Food photos on `/menu/`

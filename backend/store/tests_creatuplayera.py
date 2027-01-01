@@ -13,7 +13,8 @@ from . import catalog, creatuplayera, orders
 from .models import StoreOrder
 
 ON = override_settings(CTP_REF_ID='1', CTP_API_KEY='k', PRINTFUL_API_TOKEN='t', STRIPE_SECRET_KEY='sk', STRIPE_PUBLISHABLE_KEY='pk')
-TEE, HAT, STITCHED = (catalog.PRODUCTS[s] for s in ('tee-laugh-yellow', 'hat-guy', 'tee-stitched-black'))
+TEE, HAT, STITCHED, YELLOW, POCKET = (
+    catalog.PRODUCTS[s] for s in ('tee-laugh-black', 'hat-guy', 'tee-stitched-black', 'tee-laugh-yellow', 'tee-pocket-black'))
 
 
 @ON
@@ -30,7 +31,7 @@ class MexicoTests(TestCase):
             'status': 'paid', 'supplier': 'ctp', 'country': 'MX', 'lang': 'es', 'currency': 'mxn', 'paid_at': timezone.now(),
             'email': 'ana@example.com', 'name': 'Ana Ruiz', 'phone': '+52 984 123 4567', 'city': 'Playa del Carmen',
             'state': 'Quintana Roo', 'zip_code': '77710', 'address1': 'Avenida Constituyentes entre 10 y 15 numero 106 departamento 4',
-            'lines': [{'product': 'tee-laugh-yellow', 'size': 'M', 'quantity': 2, 'unit_cents': 58000}], **changes})
+            'lines': [{'product': 'tee-laugh-black', 'size': 'M', 'quantity': 2, 'unit_cents': 54000}], **changes})
 
     def put(self, order, key=None, **data):
         return self.client.put(f'/store/ctp/{order.token}/{key or creatuplayera.callback_key(order)}/', data, content_type='application/json')
@@ -38,7 +39,7 @@ class MexicoTests(TestCase):
     def test_only_printed_shirts_to_mexico_go_there(self):
         self.assertTrue(creatuplayera.can_make([(TEE, 'M', 2)], 'MX'))
         for lines, country in (([(TEE, 'M', 1)], 'US'), ([(HAT, 'One size', 1)], 'MX'), ([(STITCHED, 'M', 1)], 'MX'),
-                               ([(TEE, '4XL', 1)], 'MX'), ([(TEE, 'M', 1), (HAT, 'One size', 1)], 'MX'), ([(TEE, 'M', 5)] * 4, 'MX')):
+                               ([(TEE, '4XL', 1)], 'MX'), ([(YELLOW, 'M', 1)], 'MX'), ([(TEE, 'M', 1), (POCKET, 'M', 1)], 'MX'), ([(TEE, 'M', 1), (HAT, 'One size', 1)], 'MX'), ([(TEE, 'M', 5)] * 4, 'MX')):
             self.assertFalse(creatuplayera.can_make(lines, country), (country, lines[0][0]['slug']))
         with override_settings(CTP_API_KEY=''):
             self.assertFalse(creatuplayera.can_make([(TEE, 'M', 1)], 'MX'))
@@ -56,7 +57,7 @@ class MexicoTests(TestCase):
             for f in product['files']:
                 self.assertTrue((Path(settings.BASE_DIR) / f'static/store/print/ctp-{f["art"]}.png').is_file(), f['art'])
             price = D(catalog.price_cents(product, 'M', 'MX')) / 100
-            cost = D('169.36') + D('125.28') * (len(product['files']) - 1)
+            cost = D('195.23') + D('125.28') * (len(product['files']) - 1)
             self.assertGreater(price - cost - (price * D('0.061') + 3) * D('1.16'), 120, product['slug'])
 
     def test_the_order_they_get(self):
@@ -66,7 +67,7 @@ class MexicoTests(TestCase):
         body = post.call_args.kwargs['json']
         item = body['items'][0]
         self.assertEqual((item['sku'], item['quantity'], [a['name'] for a in item['attributes']]),
-                         ('000-S1-200-CAN-20M', '2', ['Frente', 'Espalda']))
+                         ('000-S1-6400-NEG-20M', '2', ['Frente', 'Espalda']))
         self.assertLessEqual(len(body['shipping_address_1']), 50)
         self.assertEqual(f'{body["shipping_address_1"]} {body["shipping_address_3"]}', order.address1)
         self.assertEqual(body['customer_telephone'], '9841234567')

@@ -122,6 +122,9 @@ def message_for(order, now=None):
     # The paid shows coming up, built now: a show added after they booked reaches them here (owner, 2026-12-07).
     lines += offer_lines(order, paid_show_offers(order, 'remind'))
     lines += open_mic_lines(order, 'remind')  # paid bookings only, ref=mic-remind (owner, 2026-12-13)
+    from store import promo  # here, because the store imports sales.services
+    merch = promo.lines(lang, 'remind')
+    lines += ['', *merch] if merch else []
     lines += ['', tr(lang, 'See you there,'), 'Iguana Comedy', 'iguanacomedy.com']
     subject = tr(lang, 'Tonight: {0}', order.event_name)
     return subject, '\n'.join(lines)

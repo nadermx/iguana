@@ -43,9 +43,10 @@ def call(method, path, body=None, timeout=30):
     return data['result']
 
 
-def fallback_rate(country, quantity):
+def fallback_rate(country, items):
     first, more = _FALLBACK.get(country) or (('5.17', '1.70') if country in catalog.EU else ('12.56', '6.30'))
-    return Decimal(first) + Decimal(more) * (quantity - 1)
+    glass = sum(q for v, q in items if v in catalog.GLASS)  # heavier, and packed one by one
+    return Decimal(first) + Decimal(more) * (sum(q for _, q in items) - 1) + Decimal('5.60') * glass
 
 
 def shipping_usd(country, items):
@@ -60,7 +61,7 @@ def shipping_usd(country, items):
             'items': [{'variant_id': v, 'quantity': q} for v, q in items], 'currency': 'USD'}, timeout=8)
         rate = min(Decimal(str(r['rate'])) for r in rates if r['currency'] == 'USD')
     except (PrintfulError, ValueError, KeyError, TypeError):
-        return fallback_rate(country, sum(q for _, q in items))
+        return fallback_rate(country, items)
     cache.set(key, str(rate), 6 * 3600)
     return rate
 
@@ -86,7 +87,7 @@ def order_body(order):
     }.items() if v}
     items = []
     for n, line in enumerate(order.lines):
-        product = catalog.PRODUCTS[line['product']]
+        product = catalog.local(catalog.PRODUCTS[line['product']], order.country)
         items.append({
             'external_id': f'{order.number}-{n}', 'variant_id': product['variants'][line['size']],
             'quantity': line['quantity'], 'name': product['name'], 'options': product['options'],

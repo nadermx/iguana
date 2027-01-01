@@ -62,8 +62,10 @@ def root(request):
 
 
 def card(product, country, size=None):
+    product = catalog.local(product, country)
     size = size or next(iter(product['variants']))
-    return {**product, 'pictures': catalog.pictures(product), 'cents': catalog.price_cents(product, size, country)}
+    pictures = catalog.pictures(product)
+    return {**product, 'pictures': pictures, 'small': [catalog.small(p) for p in pictures], 'cents': catalog.price_cents(product, size, country)}
 
 
 def page(request, template, **context):
@@ -101,7 +103,9 @@ def with_cart(response, lines):
 @require_GET
 def home(request):
     country = visitor_country(request)
-    return page(request, 'home', products=[card(p, country) for p in catalog.PRODUCTS.values()])
+    return page(request, 'home', sections=[
+        (kinds[0], title, [card(p, country) for p in catalog.PRODUCTS.values() if p['kind'] in kinds])
+        for title, kinds in catalog.SECTIONS])
 
 
 def product_schema(product, country, lang):
@@ -125,6 +129,7 @@ def product(request, slug):
     if not item:
         return HttpResponseNotFound(page(request, 'missing', private=True).content)
     country, lang = visitor_country(request), language(request)
+    item = catalog.local(item, country)
     sizes = [{'size': size, 'cents': catalog.price_cents(item, size, country)} for size in item['variants']]
     asked = request.GET.get('size')
     start = asked if asked in item['variants'] else 'M' if 'M' in item['variants'] else sizes[0]['size']

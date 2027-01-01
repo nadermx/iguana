@@ -393,6 +393,9 @@ def send_order_confirmation(order):
     lines += offer_lines(order, paid_show_offers(order, 'email'))
     # A paid booking also hears about the free open mic (owner, 2026-12-13), tracked by ref=mic-email.
     lines += open_mic_lines(order, 'email')
+    from store import promo  # here, because the store imports this module
+    merch = promo.lines(lang, 'booking')
+    lines += ['', *merch] if merch else []
     lines += ['', tr(lang, 'See you there,'), 'Iguana Comedy', 'iguanacomedy.com']
     # fail_silently, because this runs on_commit and therefore inside the request: an address the mail server
     # refuses would otherwise raise SMTPRecipientsRefused straight through a checkout that had ALREADY created

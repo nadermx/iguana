@@ -1,3 +1,4 @@
+import json
 from decimal import Decimal as D
 from pathlib import Path
 from unittest.mock import patch
@@ -50,16 +51,117 @@ class CatalogTests(TestCase):
                 self.assertTrue((STATIC / f'store/print/{f["art"]}.png').is_file(), f['art'])
             for picture in catalog.pictures(product):
                 self.assertTrue((STATIC / picture).is_file(), picture)
+                self.assertTrue((STATIC / catalog.small(picture)).is_file(), 'run scripts/store-mockups.py small')
 
     def test_everything_shown_has_spanish(self):
         words = {w for p in catalog.PRODUCTS.values() for w in (p['name'], p['colour'], *p['spec']) if w}
         words |= {size for p in catalog.PRODUCTS.values() for size in p['variants'] if ' ' in size}
         self.assertEqual(sorted(words - set(ES)), [])
 
+    def test_the_home_page_has_a_section_for_every_kind(self):
+        kinds = [k for _, group in catalog.SECTIONS for k in group]
+        self.assertEqual(sorted(kinds), sorted({p['kind'] for p in catalog.PRODUCTS.values()}))
+        self.assertContains(self.client.get('/store/?lang=es'), 'class="card"', count=len(catalog.PRODUCTS))
+
+    def test_glass_ships_for_more_when_printful_is_down(self):
+        tee, pint = catalog.PRODUCTS['tee-first-es']['variants']['M'], catalog.PRODUCTS['pint-first-es']['variants']['16 oz']
+        self.assertEqual(printful.fallback_rate('MX', [(tee, 1)]), D('12.56'))
+        self.assertGreater(printful.fallback_rate('MX', [(pint, 1)]), D('16.59'))
+
     def test_mexico_pays_round_pesos(self):
         tee = catalog.PRODUCTS['tee-laugh-yellow']
         self.assertEqual((catalog.price_cents(tee, 'M'), catalog.price_cents(tee, '2XL'), catalog.price_cents(tee, 'M', 'MX')),
-                         (2900, 3100, 58000))
+                         (2900, 3100, 54000))
+
+
+class RegionalShirtTests(TestCase):
+    # Pesos Printful bills for one Gildan 64000: [shirt, shipping, tax] by country and kind, asked of it on 2026-12-31.
+    BILLED = json.loads((Path(__file__).parent / 'tee_costs.json').read_text())
+    TEES = [p for p in catalog.PRODUCTS.values() if p['kind'] == 'tee']
+
+    def test_leaves_money_in_every_country_measured(self):
+        self.assertGreater(len(self.BILLED), 20)
+        for country, kinds in self.BILLED.items():
+            if country == 'US':
+                continue
+            for slug, kind in (('tee-loteria', 'front'), ('tee-laugh-black', 'both'), ('tee-laugh-yellow', 'yel-both'), ('tee-stitched-white', 'stitch')):
+                if kind not in kinds:
+                    continue
+                shirt, shipping, tax = (D(str(v)) / catalog.MXN_PER_USD for v in kinds[kind])
+                usd = D(catalog.price_cents(catalog.PRODUCTS[slug], 'M', country)) / 100 / (catalog.MXN_PER_USD if country == 'MX' else 1)
+                left = usd - shirt - tax - ((usd + shipping) * D('0.061') + D('0.15')) * D('1.16')
+                self.assertGreater(left, 4, (country, slug))
+
+    def test_cheaper_outside_the_us_with_every_size_and_its_own_pictures(self):
+        for tee in self.TEES:
+            self.assertIs(catalog.local(tee, 'US'), tee)
+            for country in ('MX', 'DE', 'GB', 'CA', 'AR', 'KE'):
+                soft = catalog.local(tee, country)
+                self.assertIs(catalog.local(soft, country), soft)
+                self.assertLess(soft['price'], tee['price'])
+                self.assertEqual(list(soft['variants']), list(tee['variants']))
+                same = {size for size in tee['variants'] if soft['variants'][size] == tee['variants'][size]}
+                self.assertEqual(same, {'XS'} if tee['colour'] == 'Yellow' else set())
+            shown = [(STATIC / picture).read_bytes() for picture in catalog.pictures(soft)]
+            self.assertEqual(len(set(shown)), len(shown), f'{tee["slug"]} shows one picture twice')
+            for picture in catalog.pictures(soft):
+                self.assertTrue((STATIC / picture).is_file() and (STATIC / catalog.small(picture)).is_file(), picture)
+
+    def test_page_and_order_use_the_shirt_of_the_country(self):
+        for country, picture, variant in (('MX', 'img/soft-tee-loteria.jpg', 504), ('US', 'img/tee-loteria.jpg', 4012)):
+            html = self.client.get(f'/store/p/tee-loteria/?country={country}').content.decode()
+            self.assertIn(picture, html)
+            self.assertIn(f'data-shirt="{country}"', html)
+            order = StoreOrder(country=country, lines=[{'product': 'tee-loteria', 'size': 'M', 'quantity': 1, 'unit_cents': 1}])
+            self.assertEqual(printful.order_body(order)['items'][0]['variant_id'], variant)
+            self.assertEqual(orders.shipping_items([(catalog.PRODUCTS['tee-loteria'], 'M', 1)], country), [(variant, 1)])
+
+
+class PromoTests(TestCase):
+    def mail(self, lang):
+        from crm.mail import html_part, with_footer
+        contact = type('Contact', (), {'email': 'ana@example.com', 'pk': 1, 'id': 'x'})()
+        return with_footer('Hola', contact.email, lang), html_part('Hola', None, lang, contact)
+
+    @OPEN
+    def test_every_marketing_mail_links_to_the_open_store(self):
+        for lang, button in (('en', 'Shop the merch'), ('es', 'Ver la tienda')):
+            text, rich = self.mail(lang)
+            self.assertIn(f'{settings.STORE_URL}/?lang={lang}', text)
+            self.assertLess(text.index(settings.STORE_URL), text.index('-- '))
+            self.assertIn(button, rich)
+            self.assertIn(f'/p/tee-first-{lang}/', rich)
+
+    def booking(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from catalog.models import Event
+        from sales.models import Order
+        event = Event.objects.create(name='Show', slug='show', date=timezone.now() + timedelta(hours=3), status=Event.ACTIVE)
+        return Order.objects.create(event=event, event_name='Show', customer_email='ana@example.com', locale='es',
+                                    status=Order.COMPLETED)
+
+    def everywhere(self, order):
+        from sales.reminders import message_for
+        from sales.services import send_order_confirmation
+        send_order_confirmation(order)
+        page = self.client.get(f'/orders/{order.public_view_token}/')
+        self.assertEqual(page.status_code, 200)
+        return mail.outbox[-1].body, message_for(order)[1], page.content.decode()
+
+    @OPEN
+    def test_a_booking_hears_about_the_store_before_and_after(self):
+        for text, ref in zip(self.everywhere(self.booking()), ('booking', 'remind', 'thanks')):
+            self.assertIn(f'{settings.STORE_URL}/?lang=es&ref={ref}', text.replace('&amp;', '&'))
+
+    def test_a_booking_hears_nothing_while_the_store_is_closed(self):
+        for text in self.everywhere(self.booking()):
+            self.assertNotIn(settings.STORE_URL, text)
+
+    def test_a_closed_store_is_not_advertised(self):
+        text, rich = self.mail('en')
+        self.assertTrue(rich)
+        self.assertNotIn(settings.STORE_URL, text + rich)
 
 
 class PageTests(TestCase):
@@ -129,9 +231,9 @@ class OrderTests(TestCase):
     def test_paid_sent_shipped(self):
         order = self.bought()
         asked = self.stripe().checkout.Session.create.call_args.kwargs
-        self.assertEqual((order.total_cents, order.currency), (116000 + 25000, 'mxn'))
+        self.assertEqual((order.total_cents, order.currency), (108000 + 25000, 'mxn'))
         self.assertEqual(asked['payment_intent_data']['metadata'], {'purpose': 'store', 'order': order.token})
-        self.assertEqual(asked['line_items'][0]['price_data']['unit_amount'], 58000)
+        self.assertEqual(asked['line_items'][0]['price_data']['unit_amount'], 54000)
 
         self.assertContains(self.client.get(f'/store/order/{order.token}/?lang=es'), 'recibimos tu pedido')
         orders.settle(StoreOrder.objects.get())  # the webhook arriving after the page must not mail twice
@@ -145,7 +247,7 @@ class OrderTests(TestCase):
             self.assertTrue(orders.send_to_printful(order))
         body = call.call_args_list[1].args[2]
         self.assertEqual((body['items'][0]['variant_id'], len(body['items'][0]['files']), body['recipient']['country_code']),
-                         (4182, 2, 'MX'))
+                         (22288, 2, 'MX'))
         shipped = {'id': 77, 'status': 'fulfilled', 'shipments': [{'id': 5, 'tracking_number': 'GM1', 'tracking_url': 'https://t.example/GM1'}]}
         with patch('store.printful.call', return_value=shipped):
             orders.refresh(order)

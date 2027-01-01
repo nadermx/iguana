@@ -23,17 +23,20 @@ def is_open():
     return bool(settings.PRINTFUL_API_TOKEN and stripe_enabled())
 
 
-def shipping_items(lines):
+def shipping_items(lines, country):
     """[(variant, quantity)] the buyer pays shipping for: stickers ride free with a shirt or a hat."""
     heavy = [line for line in lines if line[0]['kind'] != 'sticker']
-    return [(product['variants'][size], quantity) for product, size, quantity in heavy or lines]
+    return [(catalog.local(product, country)['variants'][size], quantity) for product, size, quantity in heavy or lines]
 
 
 def priced(lines, country, live=True):
     """{'lines': [cents per line], 'price', 'shipping', 'total', 'currency'} for [(product, size, quantity)]."""
     local = creatuplayera.can_make(lines, country)
-    items = shipping_items(lines)
-    usd = creatuplayera.SHIPPING_MXN / catalog.MXN_PER_USD if local else printful.shipping_usd(country, items) if live else printful.fallback_rate(country, sum(q for _, q in items))
+    items = shipping_items(lines, country)
+    if local:
+        usd = creatuplayera.SHIPPING_MXN / catalog.MXN_PER_USD
+    else:
+        usd = printful.shipping_usd(country, items) if live else printful.fallback_rate(country, items)
     each = [catalog.price_cents(product, size, country) * quantity for product, size, quantity in lines]
     shipping = catalog.local_cents(usd, country)
     return {'lines': each, 'price': sum(each), 'shipping': shipping, 'total': sum(each) + shipping,
@@ -62,7 +65,7 @@ def open_checkout(lines, country, lang, root, cancel):
         line_items=[{'quantity': q, 'price_data': {
             'currency': order.currency, 'unit_amount': catalog.price_cents(p, size, country),
             'product_data': {'name': ', '.join(tr(lang, part) for part in (p['name'], p['colour'], size) if part),
-                             'images': [f'{settings.STORE_URL}/static/{catalog.pictures(p)[0]}']}}} for p, size, q in lines],
+                             'images': [f'{settings.STORE_URL}/static/{catalog.pictures(catalog.local(p, country))[0]}']}}} for p, size, q in lines],
         idempotency_key=order.token)
     order.stripe_session = session.id
     order.save()

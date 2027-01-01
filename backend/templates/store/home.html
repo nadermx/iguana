@@ -2,7 +2,9 @@
 {% block content %}
 <div class="intro">
   <h1>{% t lang "Wear the iguana" %}</h1>
-  <p>{% t lang "Shirts, hats and stickers from the comedy club in Playa del Carmen. Made to order, shipped worldwide." %}</p>
+  <p>{% t lang "Shirts, hats, beer glasses, mugs and stickers from the comedy club in Playa del Carmen. Made to order, shipped worldwide." %}</p>
 </div>
+<nav class="jump">{% for id, title, products in sections %}<a href="#{{ id }}">{% t lang title %}</a>{% endfor %}</nav>
+{% for id, title, products in sections %}<h2 id="{{ id }}">{% t lang title %}</h2>
 <div class="grid">{% for p in products %}{% include "store/_card.html" %}{% endfor %}</div>
-{% endblock %}
+{% endfor %}{% endblock %}
