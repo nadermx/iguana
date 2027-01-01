@@ -42,6 +42,11 @@ python3 -m unittest discover -s scripts/tests -v
 python3 scripts/social-video.py whoami
 python3 scripts/social-video.py post --video <https-url> --caption-file c.txt [--to ig,fb,yt] [--privacy unlisted] [--confirm]
 
+# Merch store art (needs Pillow, so use the backend's Python; docs/store.md "Art")
+backend/.venv/bin/python scripts/store-art.py            # the club's designs to Printful print files (store-designs.py: ours)
+backend/.venv/bin/python scripts/store-art-mx.py         # the same art on Crea tu Playera's canvas (ctp-*.png)
+backend/.venv/bin/python scripts/store-mockups.py [soft] [slug ...]   # product pictures, drawn from the LIVE print files; soft = non-US shirts
+
 # Site (Node 20, see .node-version)
 npm install
 npm run dev                      # Astro dev server; needs .env + .dev.vars (copy the .example files)
@@ -60,10 +65,13 @@ cp config_example.py config.py   # DEBUG=True, SITE_URLS, PUBLIC_API_KEYS, EMAIL
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py runserver 127.0.0.1:8000
 .venv/bin/python manage.py test api crm pos assistant store                         # all backend tests (sales has none of its own)
+# Faster: one process per app at the same time (separate in-memory databases)
+for a in api crm pos assistant store; do (.venv/bin/python manage.py test $a 2>&1 | grep -E '^(FAIL|ERROR|Ran|OK|FAILED)' | sed "s/^/$a: /") & done; wait
 # 🚨 Upload tests fail with KeyError/400 when the temp disk is nearly full (the low_on_disk guard, not a bug):
 # run them with TMPDIR on a roomier disk (TMPDIR=~/.cache/x ...).
 .venv/bin/python manage.py test api.tests.CheckoutTests.test_member_free_tickets_then_guest_discount  # one test
 .venv/bin/python manage.py test api.tests_videos   # /upload/ pieces, /videos/, the clip finder (real ffmpeg; the AI step is mocked)
+.venv/bin/python manage.py store_orders            # settles paid store orders, sends them to the printer, picks up tracking (cron, every 10 min)
 .venv/bin/python manage.py process_videos          # web copies + AI clip jobs, what the every-minute cron runs
 .venv/bin/python manage.py ad_placements           # Meta ad sets off Audience Network (dry run; --apply fixes)
 
@@ -431,7 +439,14 @@ optional there (`settings.OPTIONAL_EMAIL_FORMS`) and the alert goes to Andrew an
 
 - Printful makes it, Stripe Checkout takes the money, `backend/store/catalog.py` is the whole catalogue. Open
   since 2026-12-31, on Iguana's OWN Printful token (`~/.credentials/printful/iguanacomedy/api_token`); 🚨 never use Yout's.
-- Shirts outside the US are a cheaper Gildan 64000 (`catalog.local`).
+  Every order charges the club's card at Printful, so never place one (samples included) without the owner's yes.
+- `orders.settle` marks an order paid (return page, Stripe webhook and cron all call it, safe to repeat), then the cron sends
+  it to the printer. Retries look the order up first, so nothing is printed twice.
+- 🚨 **Read a product through `catalog.local(product, country)`**, never straight from `PRODUCTS`, when showing, pricing, shipping or
+  ordering it: outside the US a shirt is a cheaper Gildan 64000 with its own variants, price and `soft-` pictures.
+  `store.tests` holds the margin floors and what Printful bills per country (`tee_costs.json`).
+- Crea tu Playera (`store/creatuplayera.py`) prints black and white shirts inside Mexico. It is deployed but OFF until both its credential
+  files exist (`docs/store-mexico.md`); the printer is chosen when checkout opens and kept in `StoreOrder.supplier`.
 - Mexico pays pesos, everyone else dollars. Changed art gets a new file name, because Printful caches by address.
 
 ### Food photos on `/menu/`
