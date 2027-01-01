@@ -49,7 +49,7 @@ PUBLIC_KINTANA_BASE_URL=http://127.0.0.1:8000
 and `npm run dev`. With `DEBUG=True` and no Stripe keys the checkout shows a "simulate payment" button, and
 sign-in emails print to the runserver console.
 
-Tests: `.venv/bin/python manage.py test api`
+Tests: `.venv/bin/python manage.py test api crm pos assistant store` (`sales` and `catalog` have none of their own; `api` covers them)
 
 ## Data sources
 

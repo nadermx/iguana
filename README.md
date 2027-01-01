@@ -44,7 +44,7 @@ npm run dev
 
 ```bash
 npm run build:node                          # also runs the i18n, env and route checks
-cd backend && .venv/bin/python manage.py test api crm pos
+cd backend && .venv/bin/python manage.py test api crm pos assistant store
 python3 -m unittest discover -s scripts/tests
 node tests/account-flow.mjs                 # needs the backend on :8000 and the built site on :4321
 node tests/reserve-flow.mjs
